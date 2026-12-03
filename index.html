@@ -93,6 +93,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #menuBtn{left:8px}
 #mute{right:8px}
 #hbBtn{right:92px}
+#ncBtn{right:176px}
 .hint{width:100%;max-width:960px;margin:0;color:var(--muted);font-size:.85rem;text-wrap:balance}
 kbd{font-family:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink);background:var(--panel)}
 textarea{width:100%;max-width:640px;min-height:110px;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:.78rem;resize:vertical}
@@ -143,13 +144,14 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
   <canvas id="c" aria-label="Zone de jeu"></canvas>
   <button class="mini" id="menuBtn" type="button">Niveaux</button>
   <button class="mini" id="hbBtn" type="button" aria-pressed="false">Hitbox</button>
+  <button class="mini" id="ncBtn" type="button" aria-pressed="false">Noclip</button>
   <button class="mini" id="mute" type="button">Son : oui</button>
   <div class="overlay" id="ov"></div>
 </div>
 
 <div class="panel" id="panel" hidden></div>
 
-<p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Vaisseau, onde et robot se maintiennent, boule, planeur et araignée se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>Échap</kbd> ouvre le menu.</p>
+<p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Vaisseau, onde et robot se maintiennent, boule, planeur et araignée se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip (aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
 
 <script>
 /*CORE-START*/
@@ -375,11 +377,11 @@ function step(s,lv,dt,held,press){
   var vyPre=vy;
 
   var py=s.py+vy*dt,px=s.px,left=px-hb,right=px+hb,cL=Math.floor(left/T),cR=Math.floor(right/T);
-  var floorC=false,ceilC=false;
+  var floorC=false,ceilC=false,NC=!!lv.noclip;
 
   if(py<=0){
-    if(inPit(lv,px)){if(py<-T*2.5)dead=true;}
-    else if(prevY>=-1){py=0;if(vy<0)vy=0;floorC=true;}
+    if(inPit(lv,px)&&!NC){if(py<-T*2.5)dead=true;}
+    else if(prevY>=-1||NC){py=0;if(vy<0)vy=0;floorC=true;}
     else dead=true;
   }
   if(!dead&&py+h>=CP){py=CP-h;if(vy>0)vy=0;ceilC=true;}
@@ -393,7 +395,7 @@ function step(s,lv,dt,held,press){
       var bx0=b.x*T,bx1=bx0+T,bot=b.y*T,top=bot+T;
       if(right>bx0&&left<bx1&&py<top&&py+h>bot){
         var bBot=py+tol,bTop=bBot+bb;
-        if(px+bb/2>bx0&&px-bb/2<bx1&&bBot<top&&bTop>bot){dead=true;break;}
+        if(px+bb/2>bx0&&px-bb/2<bx1&&bBot<top&&bTop>bot){if(!NC){dead=true;break;}}
         var dT=top-py,dB=py+h-bot;
         if(dT<=dB&&vy<=0){py=top;vy=0;floorC=true;}
         else if(dB<dT&&vy>=0){py=bot-h;vy=0;ceilC=true;}
@@ -409,15 +411,15 @@ function step(s,lv,dt,held,press){
     for(j=0;j<c.s.length;j++){
       var sp=c.s[j],cx=(sp.x+0.5)*T;
       if(r2>cx-6&&l2<cx+6){
-        if(sp.r){if(t2>(sp.y+1)*T-24&&b2<(sp.y+1)*T){dead=true;break;}}
-        else if(b2<sp.y*T+24&&t2>sp.y*T){dead=true;break;}
+        if(sp.r){if(t2>(sp.y+1)*T-24&&b2<(sp.y+1)*T){if(!NC){dead=true;break;}}}
+        else if(b2<sp.y*T+24&&t2>sp.y*T){if(!NC){dead=true;break;}}
       }
     }
     if(dead)break;
     for(j=0;j<c.w.length;j++){
       var sw=c.w[j],sx=(sw.x+0.5)*T,sy=(sw.y+0.5)*T;
       var dx=Math.max(l2-sx,0,sx-r2),dy=Math.max(b2-sy,0,sy-t2);
-      if(dx*dx+dy*dy<25*25){dead=true;break;}
+      if(dx*dx+dy*dy<25*25){if(!NC){dead=true;break;}}
     }
     if(dead)break;
     for(j=0;j<c.p.length;j++){
@@ -476,7 +478,7 @@ function step(s,lv,dt,held,press){
     if(s.buf>0&&contact){
       s.py=py;
       var tgt=spiderSurface(lv,s,h,cL,cR);
-      if(tgt<-T*2){s.dead=1;return;}
+      if(tgt<-T*2){if(NC)tgt=0;else{s.dead=1;return;}}
       py=tgt;gs=-gs;s.gs=gs;vy=0;contact=false;s.buf=0;ev|=1;
     }
   }
@@ -509,14 +511,14 @@ function step(s,lv,dt,held,press){
   var MODEL={cube:'CUB',ship:'VAI',ball:'BOU',ufo:'OVN',wave:'OND',robot:'ROB',spider:'ARA',swing:'PLA'};
   var SPDC=['#ff9f43','#3fa9ff','#4be08a','#ff7ad9','#ff4d4d'],SPDL=['×0,5','×1','×2','×3','×4'];
 
-  var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,held=false,pressNow=false,acc=0,last=0,alpha=1,showHb=false;
+  var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,held=false,pressNow=false,acc=0,last=0,alpha=1,showHb=false,noclip=false;
   var pPx=0,pPy=0,parts=[],rings=[],trail=[],wtrail=[],deadT=0,shake=0,pulse=0,sq=1,rot=0,lastBeat=-1,sound=true,ac=null,trailT=0,ceilA=0.3,runT=0;
   var my=[],delConfirm=-1;
   var E={data:null,map:{},tool:'B',cam:0,hover:null,inv:false,tall:true,lv:null,dirty:true,drag:null,lastCell:'',undo:[],redo:[],idx:-1,sel:{},sb:null,clip:[],tab:'deco',cell:55,clearArm:false};
 
   var elAtt=document.getElementById('att'),elBest=document.getElementById('best'),elPct=document.getElementById('pct'),
       elFill=document.getElementById('fill'),ov=document.getElementById('ov'),elName=document.getElementById('lvName'),
-      muteBtn=document.getElementById('mute'),menuBtn=document.getElementById('menuBtn'),hbBtn=document.getElementById('hbBtn'),stage=document.getElementById('stage'),
+      muteBtn=document.getElementById('mute'),menuBtn=document.getElementById('menuBtn'),hbBtn=document.getElementById('hbBtn'),ncBtn=document.getElementById('ncBtn'),stage=document.getElementById('stage'),
       panel=document.getElementById('panel'),hint=document.getElementById('hint');
 
   /* ---------- Stockage ---------- */
@@ -581,6 +583,9 @@ function step(s,lv,dt,held,press){
   hbBtn.addEventListener('pointerdown',function(e){e.stopPropagation();});
   hbBtn.addEventListener('click',function(e){e.stopPropagation();toggleHb();});
   function toggleHb(){showHb=!showHb;hbBtn.setAttribute('aria-pressed',showHb?'true':'false');}
+  ncBtn.addEventListener('pointerdown',function(e){e.stopPropagation();});
+  ncBtn.addEventListener('click',function(e){e.stopPropagation();toggleNc();});
+  function toggleNc(){noclip=!noclip;ncBtn.setAttribute('aria-pressed',noclip?'true':'false');if(lv)lv.noclip=noclip;}
 
   /* ---------- Canvas ---------- */
   var scale=1;
@@ -602,7 +607,7 @@ function step(s,lv,dt,held,press){
     pPx=s.px;pPy=s.py;rot=0;sq=1;parts=[];rings=[];trail=[];wtrail=[];shake=0;deadT=0;lastBeat=Math.floor(s.px/(T*2.2))-1;acc=0;held=false;
   }
   function beginPlay(data,label,id,isTest){
-    cur=data;lv=mkLevel(data);testing=!!isTest;
+    cur=data;lv=mkLevel(data);lv.noclip=noclip;testing=!!isTest;
     best=id?bestOf(id):0;attempts=1;cur.bid=id;
     elName.textContent=label;
     hideEditor();respawn();ov.hidden=true;mode='play';
@@ -727,11 +732,11 @@ function step(s,lv,dt,held,press){
   }
   function onDeath(){
     deadT=0.7;shake=0.3;
-    var p=pctNow();if(!testing&&p>best){best=Math.min(99,p);if(cur.bid)saveBest(cur.bid,best);}
+    var p=pctNow();if(!testing&&!noclip&&p>best){best=Math.min(99,p);if(cur.bid)saveBest(cur.bid,best);}
     burst(s.px,s.py+hsz(s)/2,36,520,150,11);sfxDie();
   }
   function onWin(){
-    if(!testing&&cur.bid){best=100;saveBest(cur.bid,100);}
+    if(!testing&&!noclip&&cur.bid){best=100;saveBest(cur.bid,100);}
     sfxWin();burst(s.px,s.py+hsz(s)/2,40,520,200,10);showWin();
   }
 
@@ -1017,6 +1022,7 @@ function step(s,lv,dt,held,press){
     s_bsz=bsz(s);if(showHb)drawHitboxes(lv,c0,c1,s.dead?null:ipx,ipy,h,tt);
     ctx.restore();
     ctx.restore();
+    if(noclip){ctx.fillStyle='rgba(6,7,20,.72)';ctx.fillRect(W/2-52,8,104,22);drawText('NOCLIP',W/2,19,12,'#ff4d4d');}
   }
 
   /* ---------- Éditeur : outils et icônes ---------- */
@@ -1524,6 +1530,7 @@ function step(s,lv,dt,held,press){
     var jumpKey=e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW';
     if(mode==='play'&&jumpKey){e.preventDefault();if(!e.repeat)press();else held=true;return;}
     if(e.code==='KeyH'&&!e.ctrlKey&&!e.metaKey){toggleHb();return;}
+    if(e.code==='KeyN'&&!e.ctrlKey&&!e.metaKey){toggleNc();return;}
     if(e.code==='Escape'){leaveToMenu();return;}
     if(mode==='edit'){
       var ctrl=e.ctrlKey||e.metaKey,hasSel=Object.keys(E.sel).length>0;

@@ -17,7 +17,10 @@ Ouvre `index.html` dans un navigateur pour jouer.
 | --- | --- |
 | Sauter / voler / agir | Espace, flèche haut, W, clic ou toucher |
 | Afficher les hitbox | H |
+| Noclip (traverser piques, scies et murs, sans mourir) | N ou bouton Noclip |
 | Menu | Échap |
+
+Avec le noclip actif, aucun meilleur score n'est enregistré.
 
 Dans l'éditeur : Ctrl+Z / Ctrl+Y (annuler, rétablir), Ctrl+C / Ctrl+V (copier, coller), Suppr, R (retourner piques et pads), flèches (déplacer la sélection ou la vue).
 
