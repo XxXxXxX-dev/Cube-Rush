@@ -366,7 +366,7 @@ function step(s,lv,dt,held,press){
   }else if(mode==='wave'){vy=(held?gs:-gs)*spdpx*(s.mini?2:1);}
   else{
     var mf=s.mini?1/0.85:1;
-    if(mode==='ship'){q=vy*gs+(held?K.shipUp:-K.shipDown)*G*mf*dt;q=Math.max(-6.4*VEL*mf,Math.min(8*VEL*mf,q));vy=q*gs;}
+    if(mode==='ship'){q=vy*gs+(held?K.shipUp*(vy*gs<0?1.2:1):-K.shipDown)*G*mf*dt;q=Math.max(-6.4*VEL*mf,Math.min(8*VEL*mf,q));vy=q*gs;}
     else if(mode==='swing'){q=vy*gs-K.swing*G*mf*dt;q=Math.max(-8*VEL*mf,Math.min(8*VEL*mf,q));vy=q*gs;}
     else if(mode==='ball'){vy-=gs*G*0.6*mf*dt;}
     else if(mode==='ufo'){vy-=gs*G*K.ufoG*mf*dt;}
