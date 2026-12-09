@@ -22,7 +22,9 @@ Ouvre `index.html` dans un navigateur pour jouer.
 
 Avec le noclip actif, aucun meilleur score n'est enregistré.
 
-Dans l'éditeur : Ctrl+Z / Ctrl+Y (annuler, rétablir), Ctrl+C / Ctrl+V (copier, coller), Suppr, R (retourner piques et pads), flèches (déplacer la sélection ou la vue).
+Dans l'éditeur : Ctrl+Z / Ctrl+Y (annuler, rétablir), Ctrl+C / Ctrl+V (copier, coller), Suppr, R (retourner piques et pads), flèches (déplacer la sélection ou la vue), Ctrl+A (tout sélectionner), Ctrl+D (dupliquer à droite), M (miroir horizontal), F (miroir vertical).
+
+Physique : vitesses de saut du cube, de la boule et du robot selon la vitesse (0,5× à 4×) d'après GD 2.1, orbes rose 0,72, rouge 1,38, bleue 0,4, verte ×1, pad bleu 0,57, pad rouge 1,79.
 
 ## Physique
 
