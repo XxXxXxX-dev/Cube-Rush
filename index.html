@@ -70,8 +70,8 @@ canvas{display:block;width:100%;height:100%}
 .card strong{grid-area:name;font-size:1.02rem;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card em{grid-area:diff;font-style:normal;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em}
 .card small{grid-area:meta;color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums}
-.d1{background:var(--ok)}.d2{background:var(--warn)}.d3{background:#ff7a2f}.d4{background:var(--bad)}.d5{background:#c06bff}.d6{background:var(--accent)}
-.t1{color:var(--ok)}.t2{color:var(--warn)}.t3{color:#ff7a2f}.t4{color:var(--bad)}.t5{color:#c06bff}.t6{color:var(--accent)}
+.d1{background:var(--ok)}.d2{background:var(--warn)}.d3{background:#ff7a2f}.d4{background:var(--bad)}.d5{background:#c06bff}.d6{background:var(--accent)}.d7{background:#fff}
+.t1{color:var(--ok)}.t2{color:var(--warn)}.t3{color:#ff7a2f}.t4{color:var(--bad)}.t5{color:#c06bff}.t6{color:var(--accent)}.t7{color:#fff}
 .mine{display:flex;flex-direction:column;gap:8px;width:100%;max-width:640px}
 .mrow{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;flex-wrap:wrap}
 .mrow .nm{flex:1 1 140px;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
@@ -226,7 +226,11 @@ var LEVELS=[
    bass:[0,0,3,0,5,5,7,3],pool:['twin','pit','blk','plat','step','pad','hop','tri','ladder','pitorb','blkspk','saw2','pitspk','redspk','flip','orbchain']},
   {id:'zenith',name:'Zénith',diff:'Extrême',lvl:4,speed:12.91,length:620,seed:1,hue:265,span:110,tol:2,gap:[6,9],intro:18,root:49,
    bass:[0,0,12,10,7,7,5,3],pool:['twin','spk','hop','tri','ladder','pitorb','orbspk','blkspk','pad','plat','saw2','pitspk','redspk','flip','flip2','orbchain','fast','fast']},
-  {id:'labo',name:'Laboratoire',diff:'Démo',lvl:5,demo:true,speed:10.39,length:700,seed:1,hue:170,span:200,tol:0,gap:[5,5],intro:16,root:52,
+  {id:'orage',name:'Orage',diff:'Très difficile',lvl:5,dyn:true,speed:12.91,seed:3,hue:215,span:90,tol:0,gap:[5,5],intro:18,root:57,
+   bass:[0,3,5,7,0,3,10,8],plan:[['cube',5],['ship',7],['cube',4],['ball',6],['wave',7],['cube',4],['ufo',6],['robot',4],['swing',6],['cube',5]]},
+  {id:'tempete',name:'Tempête',diff:'Extrême',lvl:6,dyn:true,speed:12.91,seed:5,hue:340,span:70,tol:0,gap:[5,5],intro:18,root:50,
+   bass:[0,0,7,5,3,3,8,10],plan:[['ship',8,0],['cube',5],['wave',9,2,1],['spider',6],['ufo',7,0],['cube',4,3],['wave',8],['ship',8,3],['ball',6],['swing',8,2],['cube',6]]},
+  {id:'labo',name:'Laboratoire',diff:'Démo',lvl:7,demo:true,speed:10.39,length:700,seed:1,hue:170,span:200,tol:0,gap:[5,5],intro:16,root:52,
    bass:[0,7,3,10,0,5,8,3],pool:[]}
 ];
 
@@ -256,7 +260,42 @@ function demoLevel(def){
   return {name:def.name,hue:def.hue,span:def.span,speed:def.speed,mode:'cube',objs:objs,end:x,start:0,h:8,def:def};
 }
 
+/* Niveaux dynamiques : enchaînent les modes, changent de vitesse et de taille, générés par graine. */
+function dynLevel(def){
+  var r=rng32(def.seed),objs=[],c=mkAdder(objs),x=def.intro||16,rows=8,bi=spIdx(def.speed),prevA=1;
+  var safe=['spk','twin','pit','plat','pad','hop','tri','pitorb','orbspk','redspk','blkspk','saw2','pitspk','step','ladder'];
+  var fastSafe=['spk','pit','plat','pad','tri','pitorb','orbspk','redspk','pitspk'];
+  for(var si=0;si<def.plan.length;si++){
+    var sec=def.plan[si],m=sec[0],n=sec[1],sp=sec[2]==null?bi:sec[2],mini=sec[3]|0,V=SPEEDS[sp];
+    var gap=Math.max(8,Math.round(V*(m==='cube'?0.72:0.9)));
+    if(m!=='cube'){c.T(x,0,'mode',m,1);x+=4;}
+    if(sp!==bi){c.T(x,0,'speed',sp,1);x+=3;}
+    if(mini){c.T(x,0,'size',1,1);x+=3;}
+    x+=8;
+    for(var k=0;k<n;k++){
+      if(m==='cube'){var pool=sp>=3?fastSafe:safe;x+=CHUNKS[pool[(r()*pool.length)|0]](c,x,r)+gap-3;}
+      else if(m==='ship'||m==='ufo'||m==='wave'||m==='swing'){
+        var g=mini?3:(m==='wave'?4:4),a=Math.max(0,Math.min(rows-g,prevA+(((r()*7)|0)-3)));
+        var b=rows-g-a;prevA=a;
+        if(a>0)c.B(x,0,1,a);if(b>0)c.B(x,rows-b,1,b);
+        x+=gap;
+      }else if(m==='ball'||m==='spider'){
+        var w=1+((r()*2)|0);
+        if(k%2===0)c.S(x,w,0);else c.S(x,w,rows-1,1);
+        x+=gap+2;
+      }else{c.S(x,1+((r()*2)|0),0);x+=gap+2;}
+    }
+    x+=6;
+    if(mini){c.T(x,0,'size',0,1);x+=3;}
+    if(sp!==bi){c.T(x,0,'speed',bi,1);x+=3;}
+    if(m!=='cube'){c.T(x,0,'grav',1,1);c.T(x+2,0,'mode','cube',1);x+=8;}
+    x+=4;
+  }
+  return {name:def.name,hue:def.hue,span:def.span,speed:def.speed,mode:'cube',objs:objs,end:x+2,start:0,h:8,def:def};
+}
+
 function genLevel(def){
+  if(def.dyn)return dynLevel(def);
   if(def.demo)return demoLevel(def);
   var r=rng32(def.seed),objs=[],chunks=[],c=mkAdder(objs),x=def.intro,pool=def.pool;
   while(x<def.length){
@@ -639,7 +678,7 @@ function step(s,lv,dt,held,press){
     loadMy();
     var h='<h1>Cube <b>Rush</b></h1><p>Joue les niveaux du jeu ou crée les tiens avec l\'éditeur.</p><h2>Niveaux du jeu</h2><div class="cards">';
     LEVELS.forEach(function(d,i){
-      h+='<button class="card" type="button" data-act="pb" data-i="'+i+'"><span class="dot d'+d.lvl+'"></span><strong>'+(i+1)+'. '+esc(d.name)+'</strong><em class="t'+d.lvl+'">'+d.diff+'</em><small>'+Math.round((d.demo?700:d.length)/d.speed)+' s · meilleur '+bestOf(d.id)+' %</small></button>';
+      h+='<button class="card" type="button" data-act="pb" data-i="'+i+'"><span class="dot d'+d.lvl+'"></span><strong>'+(i+1)+'. '+esc(d.name)+'</strong><em class="t'+d.lvl+'">'+d.diff+'</em><small>'+Math.round((d.len||(d.len=genLevel(d).end))/d.speed)+' s · meilleur '+bestOf(d.id)+' %</small></button>';
     });
     h+='</div><h2>Mes niveaux</h2><div class="mine">';
     if(!my.length)h+='<p>Aucun niveau pour l\'instant. Crée le tien ou colle un code reçu d\'un ami.</p>';

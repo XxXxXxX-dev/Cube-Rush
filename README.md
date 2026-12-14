@@ -1,11 +1,11 @@
 # Cube Rush
 
 Un jeu de plateforme à défilement automatique inspiré de Geometry Dash, en une seule page HTML (canvas, aucune dépendance).
-Ouvre `index.html` dans un navigateur pour jouer.
+**Jouer en ligne : https://xxxxxxx-dev.github.io/cube-rush/** (une fois GitHub Pages activé, voir plus bas). Ou ouvre `index.html` dans un navigateur.
 
 ## Contenu
 
-- 4 niveaux (Néon, Pulse, Vertige, Zénith) et un Laboratoire qui fait défiler les 8 modes.
+- 6 niveaux (Néon, Pulse, Vertige, Zénith, et les dynamiques Orage et Tempête qui enchaînent modes, vitesses et tailles) et un Laboratoire qui fait défiler les 8 modes.
 - 8 modes : cube, vaisseau, boule, OVNI, onde, robot, araignée, planeur.
 - Orbes (jaune, rose, rouge, bleue, verte, noire, dash, dash 45°), pads, portails de gravité, de vitesse, de taille et de mode.
 - Éditeur de niveaux : palette avec aperçus, sélection, copier-coller, annuler/rétablir, mini-carte, test immédiat.
