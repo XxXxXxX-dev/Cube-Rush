@@ -353,18 +353,27 @@ function newState(lv){
   var d=(lv&&lv.data)||{};
   return {px:0,py:0,vy:0,gs:1,mode:(MODES.indexOf(d.mode)>=0?d.mode:'cube'),mini:0,spd:nearSpeed(d.speed||BASE_V),grounded:true,coy:0,buf:0,padCool:0,used:[],dead:0,win:0,ev:0,imp:0,dash:0,dang:0,rj:0};
 }
-function applyPortal(s,p){
+/* Changement de taille de hitbox (taille ou mode) : on garde le côté posé (sol ou plafond), sinon on centre, puis on rentre dans le niveau pour ne jamais mourir sans raison. */
+function resizeBox(s,lv,h0){
+  var h1=hsz(s),CP=lv.cpx;
+  if(s.grounded&&s.gs>0)return;
+  if(s.grounded&&s.gs<0){s.py=s.py+h0-h1;return;}
+  s.py+=(h0-h1)/2;
+  if(s.py+h1>CP)s.py=CP-h1;
+  if(s.py<0&&!inPit(lv,s.px))s.py=0;
+}
+function applyPortal(s,p,lv){
   var ev=0;
   if(p.k==='grav'){if(s.gs!==p.v){s.gs=p.v;ev=16;}}
   else if(p.k==='speed'){var ns=SPEEDS[p.v]||BASE_V;if(s.spd!==ns){s.spd=ns;ev=32;}}
-  else if(p.k==='size'){var m=p.v?1:0;if(s.mini!==m){var h0=hsz(s);s.mini=m;s.py+=(h0-hsz(s))/2;ev=64;}}
-  else if(p.k==='mode'){if(s.mode!==p.v&&MODES.indexOf(p.v)>=0){var h1=hsz(s);s.mode=p.v;s.dash=0;s.rj=0;s.vy*=0.5;s.py+=(h1-hsz(s))/2;ev=128;}}
+  else if(p.k==='size'){var m=p.v?1:0;if(s.mini!==m){var h0=hsz(s);s.mini=m;resizeBox(s,lv,h0);ev=64;}}
+  else if(p.k==='mode'){if(s.mode!==p.v&&MODES.indexOf(p.v)>=0){var h1=hsz(s);s.mode=p.v;s.dash=0;s.rj=0;s.vy*=0.5;resizeBox(s,lv,h1);ev=128;}}
   return ev;
 }
 function startState(lv,col){
   var s=newState(lv);
   if(col>0){
-    for(var i=0;i<lv.portals.length;i++){if(lv.portals[i].x<=col)applyPortal(s,lv.portals[i]);}
+    for(var i=0;i<lv.portals.length;i++){if(lv.portals[i].x<=col)applyPortal(s,lv.portals[i],lv);}
     s.px=col*T;
   }
   s.py=s.gs>0?0:lv.cpx-hsz(s);
@@ -533,7 +542,7 @@ function step(s,lv,dt,held,press){
     c=lv.cols[i];if(!c)continue;
     for(j=0;j<c.t.length;j++){
       var po=c.t[j];
-      if(s.px+hb>po.x*T+6&&s.px-hb<(po.x+1)*T-6&&s.py<(po.y+po.hh)*T&&s.py+hsz(s)>po.y*T)ev|=applyPortal(s,po);
+      if(s.px+hb>po.x*T+6&&s.px-hb<(po.x+1)*T-6&&s.py<(po.y+po.hh)*T&&s.py+hsz(s)>po.y*T)ev|=applyPortal(s,po,lv);
     }
   }
   s.ev=ev;
