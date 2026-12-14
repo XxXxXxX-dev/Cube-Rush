@@ -583,7 +583,18 @@ function step(s,lv,dt,held,press){
     }catch(e){my=[];}
   }
   /* Niveaux « officiels » ajoutés par le propriétaire : stockés uniquement dans son navigateur. */
+  /* Niveaux intégrés au dépôt (jouables par tout le monde). Format : {id,name,diff,lvl,hue,speed,mode,end,h,objs} */
+  var BAKED=[];
   var owner=false,offi=[],tapN=0,tapT=0,offAdd=-1;
+  function allOff(){return BAKED.concat(offi);}
+  function offCode(d){return d.name.replace(/[|\n]/g,' ')+'|'+d.diff+'|'+levelCode(d);}
+  function showOffExport(){
+    loadOff();
+    if(!offi.length){return;}
+    ov.innerHTML='<h1>Exporter <b>mes niveaux</b></h1><p>Copie ce texte et envoie-le à Claude : il intégrera ces niveaux au jeu dans ton dépôt GitHub, pour tout le monde.</p><textarea id="codeBox" readonly></textarea>'+
+      '<div class="row"><button type="button" data-act="copy">Copier</button><button type="button" class="alt" data-act="close">Fermer</button></div><p id="codeMsg"></p>';
+    ov.hidden=false;document.getElementById('codeBox').value=offi.map(offCode).join('\n');
+  }
   function loadOff(){try{var a=JSON.parse(lsGet('cuberush4-official')||'[]');offi=Array.isArray(a)?a:[];}catch(e){offi=[];}}
   function saveOff(){return lsSet('cuberush4-official',JSON.stringify(offi));}
   function pwHash(p){var h1=0xdeadbeef,h2=0x41c6ce57,c;p='cr-owner|'+p;for(var i=0;i<p.length;i++){c=p.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
@@ -698,7 +709,7 @@ function step(s,lv,dt,held,press){
     beginPlay(data,m.name,m.id,false);cur.srcKind='m';cur.srcIdx=i;
   }
   function playOff(i){
-    var d=offi[i];if(!d)return;
+    var d=allOff()[i];if(!d)return;
     beginPlay(myToData(d),d.name+' · '+d.diff,d.id,false);cur.srcKind='o';cur.srcIdx=i;
   }
   function myToData(m){return {name:m.name,hue:m.hue,span:60,speed:m.speed,mode:m.mode,objs:m.objs,end:m.end,start:0,h:m.h||8,hueIdx:(m.hue/90|0)%4};}
@@ -717,7 +728,7 @@ function step(s,lv,dt,held,press){
       h+='<button class="card" type="button" data-act="pb" data-i="'+i+'"><span class="dot d'+d.lvl+'"></span><strong>'+(i+1)+'. '+esc(d.name)+'</strong><em class="t'+d.lvl+'">'+d.diff+'</em><small>'+Math.round((d.len||(d.len=genLevel(d).end))/d.speed)+' s · meilleur '+bestOf(d.id)+' %</small></button>';
     });
     loadOff();
-    offi.forEach(function(d,i){
+    allOff().forEach(function(d,i){
       h+='<button class="card" type="button" data-act="po" data-i="'+i+'"><span class="dot d'+d.lvl+'"></span><strong>'+(LEVELS.length+i+1)+'. '+esc(d.name)+'</strong><em class="t'+d.lvl+'">'+esc(d.diff)+'</em><small>'+levelSecs(myToData(d))+' s · meilleur '+bestOf(d.id)+' %</small></button>';
     });
     h+='</div>';
@@ -736,7 +747,7 @@ function step(s,lv,dt,held,press){
         (owner?'<button class="sm" type="button" data-act="og" data-i="'+i+'">Ajouter au jeu</button>':'')+
         '<button class="sm '+(delConfirm===i?'danger':'alt')+'" type="button" data-act="dm" data-i="'+i+'">'+(delConfirm===i?'Confirmer':'Suppr.')+'</button></div>';
     });
-    h+='</div><div class="row"><button type="button" data-act="new">Créer un niveau</button><button type="button" class="alt" data-act="imp">Importer un code</button>'+(owner?'<button type="button" class="alt" data-act="lock">Verrouiller</button>':'')+'</div>';
+    h+='</div><div class="row"><button type="button" data-act="new">Créer un niveau</button><button type="button" class="alt" data-act="imp">Importer un code</button>'+(owner?'<button type="button" class="alt" data-act="xo">Exporter mes niveaux du jeu</button><button type="button" class="alt" data-act="lock">Verrouiller</button>':'')+'</div>';
     ov.innerHTML=h;ov.hidden=false;
   }
   function showWin(){
@@ -804,6 +815,7 @@ function step(s,lv,dt,held,press){
       showMenu();
     }
     else if(a==='ro'){loadOff();offi.splice(i,1);saveOff();showMenu();}
+    else if(a==='xo')showOffExport();
     else if(a==='lock'){owner=false;showMenu();}
     else if(a==='ownok'){
       var pw=document.getElementById('ownPw').value,saved=lsGet('cuberush4-ownerhash'),p2=document.getElementById('ownPw2');

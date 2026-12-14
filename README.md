@@ -54,3 +54,7 @@ Dans les réglages du dépôt, Pages, choisis la branche `main` à la racine : l
 ## Mode créateur (propriétaire)
 
 Clique 5 fois de suite sur le titre « Cube Rush » du menu. Au premier usage, choisis un mot de passe (mémorisé dans ton navigateur). Ensuite, chaque niveau de « Mes niveaux » a un bouton « Ajouter au jeu » : tu choisis son nom et sa difficulté, et il apparaît parmi les niveaux du jeu de base. Ces niveaux sont stockés dans ton navigateur uniquement, personne d'autre ne les voit (le jeu n'a pas de serveur). Bouton « Retirer » pour les enlever, « Verrouiller » pour quitter le mode.
+
+### Rendre un niveau permanent pour tout le monde
+
+En mode créateur, « Exporter mes niveaux du jeu » donne un texte (une ligne par niveau : `nom|difficulté|code`). Ce texte se passe à `node tools/bake.js index.html lignes.txt`, qui range les niveaux dans `BAKED` de `index.html` : ils sont alors dans le dépôt et jouables par tous, y compris sur GitHub Pages.
