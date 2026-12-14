@@ -50,3 +50,7 @@ Le dossier `tools/` contient des scripts Node qui simulent le moteur du jeu :
 ## Publier en ligne
 
 Dans les réglages du dépôt, Pages, choisis la branche `main` à la racine : le jeu sera jouable à l'adresse donnée par GitHub.
+
+## Mode créateur (propriétaire)
+
+Clique 5 fois de suite sur le titre « Cube Rush » du menu. Au premier usage, choisis un mot de passe (mémorisé dans ton navigateur). Ensuite, chaque niveau de « Mes niveaux » a un bouton « Ajouter au jeu » : tu choisis son nom et sa difficulté, et il apparaît parmi les niveaux du jeu de base. Ces niveaux sont stockés dans ton navigateur uniquement, personne d'autre ne les voit (le jeu n'a pas de serveur). Bouton « Retirer » pour les enlever, « Verrouiller » pour quitter le mode.
