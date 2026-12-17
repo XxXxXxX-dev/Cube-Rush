@@ -95,6 +95,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #mute{right:8px}
 #hbBtn{right:92px}
 #ncBtn{right:176px}
+.hc canvas{filter:contrast(1.35) saturate(1.25)}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(17,20,46,.92);border:1px solid var(--gold);color:var(--ink);padding:8px 14px;border-radius:10px;font-size:.8rem;pointer-events:none;opacity:0;transition:opacity .3s}
+#toast.on{opacity:1}
+.ach{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:.82rem}
+.ach.off{opacity:.45}
+.ach b{display:block}
+.opt{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:420px;width:100%;margin:4px auto;font-size:.85rem}
+.sw{width:34px;height:34px;border-radius:8px;border:2px solid var(--line);padding:0}
+.sw[aria-pressed=true]{border-color:var(--gold)}
 #prBtn{right:260px}
 .hint{width:100%;max-width:960px;margin:0;color:var(--muted);font-size:.85rem;text-wrap:balance}
 kbd{font-family:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink);background:var(--panel)}
@@ -150,6 +159,7 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
   <button class="mini" id="prBtn" type="button" aria-pressed="false">Entraînement</button>
   <button class="mini" id="mute" type="button">Son : oui</button>
   <div class="overlay" id="ov"></div>
+  <div id="toast" role="status"></div>
 </div>
 
 <div class="panel" id="panel" hidden></div>
@@ -157,7 +167,7 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
 <p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Vol, zigzag et saut chargé se maintiennent ; bascule, dérive et téléportation se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip, <kbd>P</kbd> l'entraînement (<kbd>C</kbd> pose un point de contrôle, <kbd>Z</kbd> le retire ; aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
 
 <script>
-/*CORE-START*/var VERSION='1.5.0';
+/*CORE-START*/var VERSION='1.6.0';
 
 /* Valeurs de référence du genre converties : 1 bloc = 30 unités = 60 px, 60 images/s.
    Saut du cube : 11,18 u/image soit 1341 px/s, gravité 0,958 u/image² soit 6899 px/s², hauteur 2,17 blocs. */
@@ -634,6 +644,43 @@ function validateLevelJson(text){
   var cv=document.getElementById('c'),ctx=cv.getContext('2d');
   var W=960,H=540,GY=492,PXS=250,GYE=462,MMY=484;
   var P1='#6bff3a',P2='#27e6ff',DK='#04121a';
+  /* ---------- Options, statistiques, succès (sauvegardés dans ce navigateur) ---------- */
+  var SKINS=[['Néon','#6bff3a','#27e6ff'],['Braise','#ff9e3d','#fb7185'],['Glace','#a5f3fc','#818cf8'],['Orchidée','#f0abfc','#5eead4'],['Or','#fde047','#f97316'],['Ombre','#cbd5e1','#64748b']];
+  var OPT={music:0.8,sfx:0.8,reduceFx:false,contrast:false,fps:0,key:'',skin:0};
+  var STATS={attempts:0,deaths:0,wins:0,jumps:0,playMs:0,done:{},ach:{},practiceUsed:false};
+  function lsGetS(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function lsSetS(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
+  function clampN(v,a,b,d){v=Number(v);return v>=a&&v<=b?v:d;}
+  (function(){
+    try{
+      var o=JSON.parse(lsGetS('cuberush4-opts')||'{}');
+      OPT.music=clampN(o.music,0,1,OPT.music);OPT.sfx=clampN(o.sfx,0,1,OPT.sfx);OPT.reduceFx=!!o.reduceFx;OPT.contrast=!!o.contrast;
+      OPT.fps=(o.fps===30||o.fps===60)?o.fps:0;OPT.key=typeof o.key==='string'&&/^[A-Za-z0-9]{1,20}$/.test(o.key)?o.key:'';OPT.skin=clampN(o.skin,0,SKINS.length-1,0)|0;
+      var st=JSON.parse(lsGetS('cuberush4-stats')||'{}');
+      ['attempts','deaths','wins','jumps','playMs'].forEach(function(k){STATS[k]=clampN(st[k],0,1e12,0);});
+      STATS.done=st.done&&typeof st.done==='object'?st.done:{};STATS.ach=st.ach&&typeof st.ach==='object'?st.ach:{};STATS.practiceUsed=!!st.practiceUsed;
+    }catch(e){}
+    P1=SKINS[OPT.skin][1];P2=SKINS[OPT.skin][2];
+  })();
+  function saveOpt(){lsSetS('cuberush4-opts',JSON.stringify(OPT));}
+  function saveStats(){lsSetS('cuberush4-stats',JSON.stringify(STATS));}
+  var ACH=[
+    ['first','Premier tour','Termine un niveau du jeu.',function(){return STATS.wins>=1;}],
+    ['three','Série','Termine 3 niveaux différents.',function(){return Object.keys(STATS.done).length>=3;}],
+    ['all','Maître du circuit','Termine les 6 niveaux du jeu.',function(){return LEVELS.filter(function(d){return !d.demo&&STATS.done[d.id];}).length>=LEVELS.filter(function(d){return !d.demo;}).length;}],
+    ['storm','Dans l\'œil de la tempête','Termine Tempête.',function(){return !!STATS.done.tempete;}],
+    ['deaths','Persévérant','Échoue 100 fois.',function(){return STATS.deaths>=100;}],
+    ['jumps','Ressort','Effectue 1000 sauts.',function(){return STATS.jumps>=1000;}],
+    ['practice','Entraîné','Utilise le mode entraînement.',function(){return STATS.practiceUsed;}],
+    ['hour','Accro','Joue pendant une heure.',function(){return STATS.playMs>=3600000;}]
+  ];
+  var toastT=0;
+  function toast(txt){var el=document.getElementById('toast');if(!el)return;el.textContent=txt;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('on');},2600);}
+  function checkAch(){
+    var got=false;ACH.forEach(function(a){if(!STATS.ach[a[0]]&&a[3]()){STATS.ach[a[0]]=1;got=true;toast('Succès : '+a[1]);}});
+    if(got)saveStats();
+  }
+  function fmtTime(ms){var m=Math.floor(ms/60000);return Math.floor(m/60)+' h '+(m%60)+' min';}
   var ORBS=[['y','Saut','#ff9e3d'],['p','Léger','#5eead4'],['r','Fort','#fb7185'],['b','Inverseur','#818cf8'],['g','Saut inversé','#a3e635'],['k','Plongeon','#94a3b8'],['d','Élan','#22d3ee'],['e','Élan diagonal','#f0abfc']];
   var PADS=[['y','Standard','#ff9e3d'],['p','Doux','#5eead4'],['r','Puissant','#fb7185'],['b','Inverseur','#818cf8']];
   var ORBC={y:'#ff9e3d',p:'#5eead4',r:'#fb7185',b:'#818cf8',g:'#a3e635',k:'#0b0b14',d:'#22d3ee',e:'#f0abfc'};
@@ -715,8 +762,8 @@ function validateLevelJson(text){
       return ac;
     }catch(e){return null;}
   }
-  function tone(f,d,type,vol,slideTo){
-    var a=ctxA();if(!a)return;
+  function tone(f,d,type,vol,slideTo,bus){
+    var a=ctxA();if(!a)return;vol=vol*(bus==='m'?OPT.music:OPT.sfx);if(vol<=0.0001)return;
     try{
       var o=a.createOscillator(),g=a.createGain(),t=a.currentTime;
       o.type=type;o.frequency.setValueAtTime(f,t);
@@ -736,9 +783,9 @@ function validateLevelJson(text){
     var i=Math.floor(s.px/(T*2.2)),d=(cur&&cur.def)||{},bass=d.bass||BASSES[(cur&&cur.hueIdx)|0]||BASSES[0],root=d.root||55;
     while(lastBeat<i){
       lastBeat++;
-      tone(root*Math.pow(2,bass[lastBeat%bass.length]/12),0.2,'triangle',0.055);
-      if(lastBeat%2===0){tone(150,0.14,'sine',0.11,45);pulse=1;}
-      else tone(7000,0.03,'square',0.008);
+      tone(root*Math.pow(2,bass[lastBeat%bass.length]/12),0.2,'triangle',0.055,0,'m');
+      if(lastBeat%2===0){tone(150,0.14,'sine',0.11,45,'m');pulse=OPT.reduceFx?0.2:1;}
+      else tone(7000,0.03,'square',0.008,0,'m');
     }
   }
   muteBtn.addEventListener('click',function(e){e.stopPropagation();sound=!sound;muteBtn.textContent='Son : '+(sound?'oui':'non');});
@@ -753,7 +800,7 @@ function validateLevelJson(text){
   prBtn.addEventListener('pointerdown',function(e){e.stopPropagation();});
   prBtn.addEventListener('click',function(e){e.stopPropagation();togglePractice();});
   function togglePractice(){
-    practice=!practice;prBtn.setAttribute('aria-pressed',practice?'true':'false');cps=[];lastAuto=0;
+    practice=!practice;if(practice){STATS.practiceUsed=true;saveStats();checkAch();}prBtn.setAttribute('aria-pressed',practice?'true':'false');cps=[];lastAuto=0;
     if(mode==='play'&&lv){attempts=1;respawn();hud();}
   }
   function addCheckpoint(){
@@ -840,10 +887,31 @@ function validateLevelJson(text){
         (owner?'<button class="sm" type="button" data-act="og" data-i="'+i+'">Ajouter au jeu</button>':'')+
         '<button class="sm '+(delConfirm===i?'danger':'alt')+'" type="button" data-act="dm" data-i="'+i+'">'+(delConfirm===i?'Confirmer':'Suppr.')+'</button></div>';
     });
-    h+='</div><div class="row"><button type="button" data-act="new">Créer un niveau</button><button type="button" class="alt" data-act="imp">Importer un code</button>'+(owner?'<button type="button" class="alt" data-act="xo">Exporter mes niveaux du jeu</button><button type="button" class="alt" data-act="lock">Verrouiller</button>':'')+'</div>';
+    h+='</div><div class="row"><button type="button" data-act="new">Créer un niveau</button><button type="button" class="alt" data-act="imp">Importer un code</button><button type="button" class="alt" data-act="opts">Options</button><button type="button" class="alt" data-act="stats">Statistiques</button>'+(owner?'<button type="button" class="alt" data-act="xo">Exporter mes niveaux du jeu</button><button type="button" class="alt" data-act="lock">Verrouiller</button>':'')+'</div>';
     h+='<p style="opacity:.5;font-size:.72rem">Cube Rush v'+VERSION+'</p>';
     ov.innerHTML=h;ov.hidden=false;
   }
+  var keyCap=false;
+  function showOptions(){
+    var h='<h1>Opti<b>ons</b></h1>'+
+      '<label class="opt">Musique<input type="range" min="0" max="100" value="'+Math.round(OPT.music*100)+'" data-opt="music"></label>'+
+      '<label class="opt">Effets sonores<input type="range" min="0" max="100" value="'+Math.round(OPT.sfx*100)+'" data-opt="sfx"></label>'+
+      '<label class="opt">Réduire flashs et tremblements<input type="checkbox" data-opt="reduceFx"'+(OPT.reduceFx?' checked':'')+'></label>'+
+      '<label class="opt">Contraste élevé<input type="checkbox" data-opt="contrast"'+(OPT.contrast?' checked':'')+'></label>'+
+      '<label class="opt">Limite d\'images par seconde<select data-opt="fps"><option value="0"'+(OPT.fps===0?' selected':'')+'>Aucune</option><option value="60"'+(OPT.fps===60?' selected':'')+'>60</option><option value="30"'+(OPT.fps===30?' selected':'')+'>30</option></select></label>'+
+      '<div class="opt">Touche de saut supplémentaire<button type="button" class="sm alt" data-act="keycap">'+(keyCap?'Appuie sur une touche…':(OPT.key||'Aucune'))+'</button></div>'+
+      '<div class="opt">Couleurs du héros<span>'+SKINS.map(function(k,i){return '<button type="button" class="sw" data-act="skin" data-i="'+i+'" aria-label="'+k[0]+'" aria-pressed="'+(i===OPT.skin)+'" style="background:linear-gradient(135deg,'+k[1]+' 50%,'+k[2]+' 50%)"></button>';}).join(' ')+'</span></div>'+
+      '<p style="opacity:.6;font-size:.75rem">Manette : le bouton A (ou B, X, Y) fait sauter.</p>'+
+      '<div class="row"><button type="button" data-act="menu">Retour</button></div>';
+    ov.innerHTML=h;ov.hidden=false;
+  }
+  function showStats(){
+    var h='<h1>Statistiques</h1><p>Niveaux terminés : '+Object.keys(STATS.done).length+' · Victoires : '+STATS.wins+' · Échecs : '+STATS.deaths+' · Sauts : '+STATS.jumps+' · Temps de jeu : '+fmtTime(STATS.playMs)+'</p><h2>Succès</h2><div class="mine">';
+    ACH.forEach(function(a){var on=!!STATS.ach[a[0]];h+='<div class="ach'+(on?'':' off')+'"><span>'+(on?'★':'☆')+'</span><span><b>'+esc(a[1])+'</b>'+esc(a[2])+'</span></div>';});
+    h+='</div><div class="row"><button type="button" data-act="menu">Retour</button></div>';
+    ov.innerHTML=h;ov.hidden=false;
+  }
+  function applyOpts(){stage.classList.toggle('hc',!!OPT.contrast);}
   function showWin(){
     mode='win';
     var next=!testing&&cur&&cur.srcKind==='b'&&cur.srcIdx<LEVELS.length-1;
@@ -891,6 +959,13 @@ function validateLevelJson(text){
   }
 
   ov.addEventListener('pointerdown',function(e){e.stopPropagation();});
+  ov.addEventListener('input',function(e){
+    var el=e.target,k=el&&el.dataset&&el.dataset.opt;if(!k)return;
+    if(k==='music'||k==='sfx')OPT[k]=clampN(el.value/100,0,1,0.8);
+    else if(k==='reduceFx'||k==='contrast')OPT[k]=!!el.checked;
+    else if(k==='fps')OPT.fps=(el.value==='30'||el.value==='60')?parseInt(el.value,10):0;
+    saveOpt();applyOpts();
+  });
   ov.addEventListener('click',function(e){
     var now=Date.now();
     if(mode==='menu'&&e.target.closest&&e.target.closest('h1')&&!owner){tapN=(now-tapT<2500?tapN:0)+1;tapT=now;if(tapN>=5){tapN=0;showOwner();return;}}
@@ -929,6 +1004,10 @@ function validateLevelJson(text){
       if(delConfirm===i){my.splice(i,1);saveMy();delConfirm=-1;}else delConfirm=i;
       showMenu();
     }
+    else if(a==='opts')showOptions();
+    else if(a==='stats'){checkAch();showStats();}
+    else if(a==='keycap'){keyCap=true;showOptions();}
+    else if(a==='skin'){OPT.skin=i;P1=SKINS[i][1];P2=SKINS[i][2];saveOpt();showOptions();}
     else if(a==='new')openEditor(-1);
     else if(a==='imp')showImport();
     else if(a==='doimp'){
@@ -952,12 +1031,13 @@ function validateLevelJson(text){
       parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v+up,l:0.5+Math.random()*0.4,m:0.9,sz:sz*(0.5+Math.random())});}
   }
   function onDeath(){
-    deadT=0.7;shake=0.3;
+    deadT=0.7;shake=OPT.reduceFx?0:0.3;STATS.deaths++;saveStats();checkAch();
     var p=pctNow();if(!testing&&!noclip&&!practice&&p>best){best=Math.min(99,p);if(cur.bid)saveBest(cur.bid,best);}
     burst(s.px,s.py+hsz(s)/2,36,520,150,11);sfxDie();
   }
   function onWin(){
     if(!testing&&!noclip&&!practice&&cur.bid){best=100;saveBest(cur.bid,100);}
+    if(!testing&&!noclip&&!practice&&cur.bid){STATS.wins++;STATS.done[cur.bid]=1;saveStats();checkAch();}
     sfxWin();burst(s.px,s.py+hsz(s)/2,40,520,200,10);showWin();
   }
 
@@ -1709,14 +1789,17 @@ function validateLevelJson(text){
 
   /* ---------- Boucle ---------- */
   function frame(t){
+    if(OPT.fps&&last&&t-last<1000/OPT.fps-3){requestAnimationFrame(frame);return;}
     var dt=Math.min(0.05,(t-last)/1000||0);last=t;runT+=dt;
+    if(mode==='play'){STATS.playMs+=dt*1000;if(STATS.playMs%60000<dt*1000){saveStats();checkAch();}}
+    pollPad(t);
     if(mode==='play'&&lv){
       if(!s.dead){
         var rs=runnerAdvance(R,dt),evAll=rs.ev;
         if(rs.steps){pPx=R.pPx;pPy=R.pPy;}
         alpha=Math.min(1,R.acc/DT);
         if(practice&&!s.dead&&!s.win&&s.grounded&&R.simT-lastAuto>=3){lastAuto=R.simT;addCheckpoint();}
-        if(evAll&1){sfxJump();if(s.mode==='cube'||s.mode==='robot'){sq=1.2;burst(s.px-10,0,4,120,60,6);}}
+        if(evAll&1){STATS.jumps++;if(STATS.jumps%25===0){saveStats();checkAch();}sfxJump();if(s.mode==='cube'||s.mode==='robot'){sq=1.2;burst(s.px-10,0,4,120,60,6);}}
         if(evAll&2){sfxPad();rings.push({x:s.px,y:s.py+hsz(s)/2,r:10,l:0.5});}
         if(evAll&4){sfxOrb();rings.push({x:s.px,y:s.py+hsz(s)/2,r:10,l:0.5});}
         if(evAll&8){sq=1-0.24*Math.min(1,s.imp/1500);burst(s.px-10,s.gs>0?0:lv.cpx,6,160,40*s.gs,7);}
@@ -1765,6 +1848,14 @@ function validateLevelJson(text){
   }
 
   /* ---------- Entrées ---------- */
+  var padDown=false;
+  function pollPad(t){
+    var gps=navigator.getGamepads?navigator.getGamepads():[],down=false,i,j;
+    for(i=0;i<gps.length;i++){var g=gps[i];if(!g||!g.connected)continue;for(j=0;j<g.buttons.length&&j<4;j++){if(g.buttons[j]&&g.buttons[j].pressed)down=true;}}
+    if(down&&!padDown){if(mode==='play')press({timeStamp:t});else if(mode==='win'||mode==='menu'){}}
+    else if(!down&&padDown){release({timeStamp:t});}
+    padDown=down;
+  }
   function inputT(e){var ts=(e&&e.timeStamp)||last;return Math.max(R.simT,R.wall+(ts-last)/1000);}
   function press(e){
     if(mode!=='play'||!R)return;
@@ -1790,7 +1881,8 @@ function validateLevelJson(text){
   window.addEventListener('keydown',function(e){
     var tg=e.target&&e.target.tagName;
     if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
-    var jumpKey=e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW';
+    if(keyCap){e.preventDefault();keyCap=false;if(e.code!=='Escape'){OPT.key=e.code;saveOpt();}showOptions();return;}
+    var jumpKey=e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'||(OPT.key&&e.code===OPT.key);
     if(mode==='play'&&jumpKey){e.preventDefault();if(!e.repeat)press(e);return;}
     if(e.code==='KeyH'&&!e.ctrlKey&&!e.metaKey){toggleHb();return;}
     if(e.code==='KeyN'&&!e.ctrlKey&&!e.metaKey){toggleNc();return;}
@@ -1830,9 +1922,10 @@ function validateLevelJson(text){
     }
   });
   window.addEventListener('keyup',function(e){
-    if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')release(e);
+    if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'||(OPT.key&&e.code===OPT.key))release(e);
   });
 
+  applyOpts();
   loadMy();
   showMenu();
   requestAnimationFrame(frame);

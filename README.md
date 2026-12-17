@@ -18,6 +18,8 @@ Un jeu de plateforme à défilement automatique en une seule page HTML (canvas, 
 | Sauter / voler / agir | Espace, flèche haut, W, clic ou toucher |
 | Afficher les hitbox | H |
 | Noclip (traverser piques, scies et murs, sans mourir) | N ou bouton Noclip |
+| Entraînement (P), point de contrôle (C), retirer le dernier (Z) | P, C, Z |
+| Options, statistiques et succès | boutons du menu |
 | Menu | Échap |
 
 Avec le noclip actif, aucun meilleur score n'est enregistré.

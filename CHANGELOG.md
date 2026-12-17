@@ -2,7 +2,15 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
-## [1.5.0] - non publiée
+## [1.6.0] - non publiée
+### Nouveautés
+- Options : volumes musique et effets séparés, réduction des flashs et tremblements, contraste élevé, limite d'images par seconde (30 / 60), touche de saut supplémentaire au choix, 6 palettes de couleurs pour le héros ; tout est mémorisé.
+- Manette : un bouton (A, B, X ou Y) fait sauter, avec horodatage des appuis.
+- Statistiques (victoires, échecs, sauts, temps de jeu) et 8 succès avec notification.
+### Problèmes connus
+- Pas encore de pièces secrètes, de traînées ou d'effets de mort personnalisables, ni de réglage de toutes les touches.
+
+## [1.5.0]
 ### Nouveautés
 - Éditeur : zoom (boutons, touches + et -, Ctrl+molette), repères de rythme calés sur les temps de la musique du jeu (bouton Rythme).
 - Format de niveau JSON versionné (`format`, `version`), avec export (éditeur et menu) et import ; validation stricte (types, bornes, whitelist d'objets, taille) et aucun code exécuté ; les anciens codes `CR1.` restent importables.

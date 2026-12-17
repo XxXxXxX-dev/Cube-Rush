@@ -95,6 +95,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #mute{right:8px}
 #hbBtn{right:92px}
 #ncBtn{right:176px}
+.hc canvas{filter:contrast(1.35) saturate(1.25)}
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(17,20,46,.92);border:1px solid var(--gold);color:var(--ink);padding:8px 14px;border-radius:10px;font-size:.8rem;pointer-events:none;opacity:0;transition:opacity .3s}
+#toast.on{opacity:1}
+.ach{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:.82rem}
+.ach.off{opacity:.45}
+.ach b{display:block}
+.opt{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:420px;width:100%;margin:4px auto;font-size:.85rem}
+.sw{width:34px;height:34px;border-radius:8px;border:2px solid var(--line);padding:0}
+.sw[aria-pressed=true]{border-color:var(--gold)}
 #prBtn{right:260px}
 .hint{width:100%;max-width:960px;margin:0;color:var(--muted);font-size:.85rem;text-wrap:balance}
 kbd{font-family:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink);background:var(--panel)}
@@ -150,6 +159,7 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
   <button class="mini" id="prBtn" type="button" aria-pressed="false">Entraînement</button>
   <button class="mini" id="mute" type="button">Son : oui</button>
   <div class="overlay" id="ov"></div>
+  <div id="toast" role="status"></div>
 </div>
 
 <div class="panel" id="panel" hidden></div>
