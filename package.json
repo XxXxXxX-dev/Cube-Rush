@@ -2,10 +2,11 @@
   "name": "cube-rush",
   "version": "1.1.1",
   "private": true,
-  "description": "Platformer rythmique à défilement automatique, en une page HTML.",
+  "description": "Platformer rythmique \u00e0 d\u00e9filement automatique, en une page HTML.",
   "scripts": {
-    "lint": "node tools/lint.js index.html",
+    "lint": "node tools/build.js --check && node tools/lint.js index.html",
     "test": "node --test tests/*.test.js",
-    "test:levels": "node tools/beam.js index.html 4 && node tools/beam.js index.html 5 && node tools/beam.js index.html 6"
+    "test:levels": "node tools/beam.js index.html 4 && node tools/beam.js index.html 5 && node tools/beam.js index.html 6",
+    "build": "node tools/build.js"
   }
 }

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cube Rush</title>
+<meta name="claude:search" content="Jeu de plateforme à défilement automatique en une page : un cube saute, vole et plonge à travers des niveaux de piques, orbes et portails. Joue les niveaux du jeu ou crée les tiens avec l'éditeur. Inspiré de Geometry Dash.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one 16:9 arcade stage, slim HUD above it, editor panel below it. Single neon-night look by choice. */
+:root{
+  --bg:#0a0c1d;
+  --panel:#11142e;
+  --panel2:#171b45;
+  --line:#2a2f63;
+  --ink:#e9edff;
+  --muted:#8f96c4;
+  --accent:#27e6ff;
+  --hot:#ff3d8b;
+  --gold:#ffd23f;
+  --ok:#4be08a;
+  --warn:#ffb020;
+  --bad:#ff4d4d;
+  --display:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{
+  margin:0;box-sizing:border-box;background:var(--bg);color:var(--ink);
+  font-family:var(--display);
+  padding-block:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.hud{width:100%;max-width:960px;display:flex;flex-direction:column;gap:8px}
+.hud-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.95rem}
+.brand b{color:var(--accent)}
+.brand span{color:var(--muted);font-weight:500;letter-spacing:.06em;margin-left:10px;font-size:.85rem;text-transform:none}
+.stats{display:flex;gap:16px;color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+.stats span b{color:var(--ink);font-weight:700}
+.bar{height:8px;background:var(--panel);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--hot));border-radius:99px}
+.stage{
+  position:relative;width:100%;max-width:960px;aspect-ratio:16/9;
+  border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#05060f;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+canvas{display:block;width:100%;height:100%}
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:10px;text-align:center;padding:14px 12px;background:rgba(6,7,20,.86);overflow:auto;
+}
+.overlay[hidden]{display:none!important}
+.overlay h1{margin:4px 0 0;font-size:clamp(1.5rem,6vw,3rem);letter-spacing:.12em;text-transform:uppercase;line-height:1}
+.overlay h1 b{color:var(--accent);text-shadow:0 0 24px rgba(39,230,255,.6)}
+.overlay h2{margin:6px 0 0;font-size:.85rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);align-self:flex-start;max-width:640px;width:100%;text-align:left}
+.overlay p{margin:0;color:var(--muted);max-width:46ch;font-size:clamp(.8rem,2.2vw,1rem);text-wrap:balance}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:640px}
+.card{
+  display:grid;grid-template-columns:auto 1fr;grid-template-areas:"dot name" "dot diff" "dot meta";
+  column-gap:12px;row-gap:2px;text-align:left;align-items:center;
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+  letter-spacing:normal;text-transform:none;font-weight:500;min-width:0;
+}
+.card:hover{background:var(--panel2);border-color:var(--accent)}
+.card .dot{grid-area:dot;width:14px;height:14px;border-radius:50%}
+.card strong{grid-area:name;font-size:1.02rem;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card em{grid-area:diff;font-style:normal;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em}
+.card small{grid-area:meta;color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums}
+.d1{background:var(--ok)}.d2{background:var(--warn)}.d3{background:#ff7a2f}.d4{background:var(--bad)}.d5{background:#c06bff}.d6{background:var(--accent)}.d7{background:#fff}
+.t1{color:var(--ok)}.t2{color:var(--warn)}.t3{color:#ff7a2f}.t4{color:var(--bad)}.t5{color:#c06bff}.t6{color:var(--accent)}.t7{color:#fff}
+.mine{display:flex;flex-direction:column;gap:8px;width:100%;max-width:640px}
+.mrow{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;flex-wrap:wrap}
+.mrow .nm{flex:1 1 140px;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.mrow .nm small{display:block;color:var(--muted);font-weight:500;font-size:.75rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{
+  font:inherit;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+  background:var(--accent);color:#04121a;border:0;border-radius:8px;padding:10px 20px;font-size:.9rem;
+}
+button:hover{background:#6df0ff}
+button.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+button.alt:hover{background:var(--line)}
+button.danger{background:var(--bad);color:#190404}
+button.sm{padding:6px 12px;font-size:.74rem}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mini{position:absolute;top:8px;padding:6px 10px;font-size:.72rem;background:rgba(17,20,46,.85);color:var(--ink);border:1px solid var(--line)}
+.mini:hover{background:var(--line)}
+.mini[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+#menuBtn{left:8px}
+#mute{right:8px}
+#hbBtn{right:92px}
+#ncBtn{right:176px}
+.hint{width:100%;max-width:960px;margin:0;color:var(--muted);font-size:.85rem;text-wrap:balance}
+kbd{font-family:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink);background:var(--panel)}
+textarea{width:100%;max-width:640px;min-height:110px;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:.78rem;resize:vertical}
+input[type=text],input[type=password],select{display:block;margin:6px auto;font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+input[type=range]{width:100%;accent-color:var(--accent)}
+/* éditeur */
+.panel{width:100%;max-width:960px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.panel[hidden]{display:none!important}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.toolbar button{padding:8px 12px;font-size:.76rem}
+.toolbar .play{background:var(--ok);color:#03180c;padding:8px 16px}
+.toolbar .play:hover{background:#78f0ac}
+.toolbar .tb[aria-pressed=true]{border-color:var(--accent);background:#0e3b4a;color:#fff}
+.toolbar .grow{flex:1}
+details.settings{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg)}
+details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.fields{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;min-width:0}
+.fields label.chk{flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--ink)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px}
+.tabs button{padding:7px 14px;font-size:.76rem;background:transparent;color:var(--muted);border:1px solid transparent}
+.tabs button:hover{background:var(--panel2);color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--panel2);color:var(--accent);border-color:var(--line)}
+.tiles{display:flex;flex-direction:column;gap:10px}
+.sec{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+.sec h3{margin:0;width:100%;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.tile{display:flex;flex-direction:column;align-items:center;gap:3px;width:72px;padding:6px 4px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font-weight:500;letter-spacing:0;text-transform:none}
+.tile:hover{background:var(--line)}
+.tile canvas{width:46px;height:46px}
+.tile span{font-size:.68rem;line-height:1.1;text-align:center}
+.tile[aria-pressed=true]{border-color:var(--accent);background:#0e3b4a}
+.msg{min-height:1.2em;color:var(--muted);font-size:.82rem;margin:0}
+@media (max-width:560px){.cards{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <div class="hud-row">
+    <div class="brand">Cube <b>Rush</b><span id="lvName"></span></div>
+    <div class="stats"><span>Tentative <b id="att">1</b></span><span>Meilleur <b id="best">0 %</b></span><span><b id="pct">0 %</b></span></div>
+  </div>
+  <div class="bar" role="progressbar" aria-label="Progression du niveau"><i id="fill"></i></div>
+</div>
+
+<div class="stage" id="stage">
+  <canvas id="c" aria-label="Zone de jeu"></canvas>
+  <button class="mini" id="menuBtn" type="button">Niveaux</button>
+  <button class="mini" id="hbBtn" type="button" aria-pressed="false">Hitbox</button>
+  <button class="mini" id="ncBtn" type="button" aria-pressed="false">Noclip</button>
+  <button class="mini" id="mute" type="button">Son : oui</button>
+  <div class="overlay" id="ov"></div>
+</div>
+
+<div class="panel" id="panel" hidden></div>
+
+<p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Vaisseau, onde et robot se maintiennent, boule, planeur et araignée se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip (aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
+
