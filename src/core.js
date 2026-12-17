@@ -1,6 +1,6 @@
 
 function rng32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-/* Vitesses de saut de GD 2.1 selon la vitesse (0,5x..4x), rapportées au cube 1x = 11,18 */
+/* Vitesses de saut selon la vitesse (0,5x..4x), rapportées au cube 1x = 11,18 */
 var CUBEJ=[10.62,11.18,11.42,11.23,11.23],BALLJ=[3.186,3.354,3.426,3.369,3.369],ROBJ=[5.31,5.59,5.71,5.615,5.615];
 function spIdx(v){var b=1,d=1e9;for(var i=0;i<SPEEDS.length;i++){var e=Math.abs(SPEEDS[i]-v);if(e<d){d=e;b=i;}}return b;}
 function nearSpeed(v){var b=SPEEDS[1],d=1e9;for(var i=0;i<SPEEDS.length;i++){var e=Math.abs(SPEEDS[i]-v);if(e<d){d=e;b=SPEEDS[i];}}return b;}
@@ -175,7 +175,7 @@ function inPit(lv,px){
   var c=lv.cols[Math.floor(px/T)];
   return !!(c&&c.g);
 }
-/* Hitbox de GD (en px, 1 unité = 2 px) : boîte rouge 30 u (mini 18 u), onde 10 u (mini 6 u), araignée 27,5 u.
+/* Hitbox (en px, 1 unité = 2 px) : boîte rouge 30 u (mini 18 u), onde 10 u (mini 6 u), araignée 27,5 u.
    Boîte bleue centrale : 9 u (mini 10 u), onde 3 u. Elle seule décide de la mort contre un bloc. */
 function hsz(s){return s.mode==='wave'?(s.mini?12:20):s.mode==='spider'?(s.mini?33:55):(s.mini?36:60);}
 function bsz(s){return s.mode==='wave'?6:(s.mini?20:18);}

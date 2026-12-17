@@ -2,7 +2,14 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
-## [1.2.0] - non publiée
+## [1.3.0] - non publiée
+### Nouveautés
+- Identité originale : modes renommés (Saut, Vol, Bascule, Impulsion, Zigzag, Saut chargé, Téléportation, Dérive), orbes devenues « anneaux » et pads « ressorts » avec des noms et une palette propres.
+- Références à un autre jeu retirées du jeu, du README et du texte de recherche ; origine des valeurs de physique expliquée dans `CREDITS.md`.
+### Problèmes connus
+- Les modificateurs « miroir » et « duo » ne sont pas encore implémentés.
+
+## [1.2.0]
 ### Nouveautés
 - Simulation fixe à 240 Hz (au lieu de 120 Hz), indépendante de la fréquence d'affichage.
 - Entrées horodatées : un appui est appliqué au bon pas de simulation, même plus court qu'un pas ; les trajectoires sont identiques à 30, 60, 144 et 240 FPS (test automatique).

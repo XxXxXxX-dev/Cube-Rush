@@ -6,5 +6,6 @@ Cube Rush n'utilise aucun asset externe : graphismes dessinés en code (canvas),
 |---|---|---|---|
 | Police Space Grotesk (chargée depuis Google Fonts) | Florian Karsten | https://fonts.google.com/specimen/Space+Grotesk | SIL Open Font License 1.1 |
 
-## Inspirations
-Le gameplay (jeu à défilement automatique à un bouton) s'inspire d'un genre existant. Certains modes, noms d'objets et constantes de physique sont encore proches de ceux de Geometry Dash : ils seront remplacés par des éléments originaux (voir la feuille de route, versions 1.2.0 et 1.3.0).
+## Origine des valeurs de physique
+Aucun code, sprite, son ni niveau d'un autre jeu n'est utilisé. Les modes, anneaux, ressorts, niveaux, palettes, sons et musiques de Cube Rush sont originaux.
+Seules les **valeurs numériques** de la physique (gravité, vitesses, hauteurs de saut, tailles de hitbox) ont été ajustées au départ d'après des mesures publiées d'un jeu du même genre (Geometry Dash), pour obtenir des sensations proches. Ce sont des faits numériques, pas du code. Elles sont toutes dans `src/config.js` et peuvent être remplacées par des valeurs propres au projet.

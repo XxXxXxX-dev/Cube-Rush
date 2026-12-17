@@ -4,12 +4,12 @@
   var cv=document.getElementById('c'),ctx=cv.getContext('2d');
   var W=960,H=540,GY=492,PXS=250,GYE=462,MMY=484;
   var P1='#6bff3a',P2='#27e6ff',DK='#04121a';
-  var ORBS=[['y','Jaune','#ffd23f'],['p','Rose','#ff7ad9'],['r','Rouge','#ff4d4d'],['b','Bleu','#3fa9ff'],['g','Vert','#4be08a'],['k','Noir','#8a8fb8'],['d','Dash','#7dff4b'],['e','Dash 45°','#c06bff']];
-  var PADS=[['y','Jaune','#ffd23f'],['p','Rose','#ff7ad9'],['r','Rouge','#ff4d4d'],['b','Bleu','#3fa9ff']];
-  var ORBC={y:'#ffd23f',p:'#ff7ad9',r:'#ff4d4d',b:'#3fa9ff',g:'#4be08a',k:'#0b0b14',d:'#7dff4b',e:'#c06bff'};
+  var ORBS=[['y','Saut','#ff9e3d'],['p','Léger','#5eead4'],['r','Fort','#fb7185'],['b','Inverseur','#818cf8'],['g','Saut inversé','#a3e635'],['k','Plongeon','#94a3b8'],['d','Élan','#22d3ee'],['e','Élan diagonal','#f0abfc']];
+  var PADS=[['y','Standard','#ff9e3d'],['p','Doux','#5eead4'],['r','Puissant','#fb7185'],['b','Inverseur','#818cf8']];
+  var ORBC={y:'#ff9e3d',p:'#5eead4',r:'#fb7185',b:'#818cf8',g:'#a3e635',k:'#0b0b14',d:'#22d3ee',e:'#f0abfc'};
   var MODEC={cube:'#4be08a',ship:'#ff7ad9',ball:'#ff9f43',ufo:'#ffd23f',wave:'#27e6ff',robot:'#d0d4ff',spider:'#c06bff',swing:'#ff4d4d'};
-  var MODEN={cube:'Cube',ship:'Vaisseau',ball:'Boule',ufo:'OVNI',wave:'Onde',robot:'Robot',spider:'Araignée',swing:'Planeur'};
-  var MODEL={cube:'CUB',ship:'VAI',ball:'BOU',ufo:'OVN',wave:'OND',robot:'ROB',spider:'ARA',swing:'PLA'};
+  var MODEN={cube:'Saut',ship:'Vol',ball:'Bascule',ufo:'Impulsion',wave:'Zigzag',robot:'Saut chargé',spider:'Téléportation',swing:'Dérive'};
+  var MODEL={cube:'SAU',ship:'VOL',ball:'BAS',ufo:'IMP',wave:'ZIG',robot:'CHA',spider:'TEL',swing:'DER'};
   var SPDC=['#ff9f43','#3fa9ff','#4be08a','#ff7ad9','#ff4d4d'],SPDL=['×0,5','×1','×2','×3','×4'];
 
   var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,R=null,last=0,alpha=1,showHb=false,noclip=false;
@@ -602,15 +602,15 @@
   }
 
   /* ---------- Éditeur : outils et icônes ---------- */
-  var TOOLS=[],TABS=[['deco','Décor'],['orb','Orbes'],['pad','Pads'],['portal','Portails'],['mode','Modes'],['mark','Repères']];
+  var TOOLS=[],TABS=[['deco','Décor'],['orb','Anneaux'],['pad','Ressorts'],['portal','Portails'],['mode','Modes'],['mark','Repères']];
   (function(){
     function add(id,tab,sec,l,c,mk){TOOLS.push({id:id,tab:tab,sec:sec,l:l,c:c,mk:mk});}
     add('B','deco','Objets','Bloc','#6aa8ff',function(x,y){return ['B',x,y];});
     add('S','deco','Objets','Pique','#ff3d8b',function(x,y,inv){return ['S',x,y,inv?1:0];});
     add('W','deco','Objets','Scie','#ff7a2f',function(x,y){return ['W',x,y];});
     add('G','deco','Objets','Trou','#8a8fb8',function(x){return ['G',x,0];});
-    ORBS.forEach(function(o){add('O-'+o[0],'orb','Orbes','Orbe '+o[1].toLowerCase(),o[2],function(x,y){return ['O',x,y,o[0]];});});
-    PADS.forEach(function(o){add('P-'+o[0],'pad','Pads','Pad '+o[1].toLowerCase(),o[2],function(x,y,inv){return ['P',x,y,o[0],inv?1:0];});});
+    ORBS.forEach(function(o){add('O-'+o[0],'orb','Anneaux','Anneau '+o[1].toLowerCase(),o[2],function(x,y){return ['O',x,y,o[0]];});});
+    PADS.forEach(function(o){add('P-'+o[0],'pad','Ressorts','Ressort '+o[1].toLowerCase(),o[2],function(x,y,inv){return ['P',x,y,o[0],inv?1:0];});});
     add('T-grav-1','portal','Gravité','Normale','#3fa9ff',function(x,y,inv,tall){return ['T',x,y,'grav',1,tall?1:0];});
     add('T-grav--1','portal','Gravité','Inversée','#ffd23f',function(x,y,inv,tall){return ['T',x,y,'grav',-1,tall?1:0];});
     SPDL.forEach(function(l,i){add('T-speed-'+i,'portal','Vitesse',l,SPDC[i],function(x,y,inv,tall){return ['T',x,y,'speed',i,tall?1:0];});});
