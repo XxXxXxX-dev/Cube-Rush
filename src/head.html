@@ -95,6 +95,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #mute{right:8px}
 #hbBtn{right:92px}
 #ncBtn{right:176px}
+#prBtn{right:260px}
 .hint{width:100%;max-width:960px;margin:0;color:var(--muted);font-size:.85rem;text-wrap:balance}
 kbd{font-family:inherit;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink);background:var(--panel)}
 textarea{width:100%;max-width:640px;min-height:110px;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:.78rem;resize:vertical}
@@ -146,11 +147,12 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
   <button class="mini" id="menuBtn" type="button">Niveaux</button>
   <button class="mini" id="hbBtn" type="button" aria-pressed="false">Hitbox</button>
   <button class="mini" id="ncBtn" type="button" aria-pressed="false">Noclip</button>
+  <button class="mini" id="prBtn" type="button" aria-pressed="false">Entraînement</button>
   <button class="mini" id="mute" type="button">Son : oui</button>
   <div class="overlay" id="ov"></div>
 </div>
 
 <div class="panel" id="panel" hidden></div>
 
-<p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Vol, zigzag et saut chargé se maintiennent ; bascule, dérive et téléportation se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip (aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
+<p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Vol, zigzag et saut chargé se maintiennent ; bascule, dérive et téléportation se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip, <kbd>P</kbd> l'entraînement (<kbd>C</kbd> pose un point de contrôle, <kbd>Z</kbd> le retire ; aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
 

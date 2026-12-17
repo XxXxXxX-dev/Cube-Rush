@@ -2,7 +2,14 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
-## [1.3.0] - non publiée
+## [1.4.0] - non publiée
+### Nouveautés
+- Mode entraînement (touche P ou bouton) : points de contrôle manuels (C), retrait du dernier (Z) et automatiques (toutes les 3 s au sol). Chaque point restaure tout l'état : position, vitesse, mode, gravité, taille, objets déjà utilisés, horloge de simulation et musique. Aucun record n'est enregistré en entraînement.
+- Test automatique : après restauration, le futur est identique à l'octet près.
+### Problèmes connus
+- Pas de repères visuels des points de contrôle dans le décor, pas de réglage de latence audio ni d'horloge musicale de référence (la musique suit la position du joueur).
+
+## [1.3.0]
 ### Nouveautés
 - Identité originale : modes renommés (Saut, Vol, Bascule, Impulsion, Zigzag, Saut chargé, Téléportation, Dérive), orbes devenues « anneaux » et pads « ressorts » avec des noms et une palette propres.
 - Références à un autre jeu retirées du jeu, du README et du texte de recherche ; origine des valeurs de physique expliquée dans `CREDITS.md`.

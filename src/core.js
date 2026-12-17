@@ -402,3 +402,12 @@ function runnerAdvance(r,dt){
   return {steps:n,ev:ev};
 }
 
+/* ---------- Points de contrôle : copie et restauration complètes de l'état (position, vitesse, mode, gravité, taille, objets déclenchés, horloge) ---------- */
+function snapshotRunner(r){return {s:JSON.parse(JSON.stringify(r.s)),simT:r.simT};}
+function restoreRunner(r,sn){
+  var c=JSON.parse(JSON.stringify(sn.s));
+  Object.keys(r.s).forEach(function(k){delete r.s[k];});
+  Object.keys(c).forEach(function(k){r.s[k]=c[k];});
+  r.simT=sn.simT;r.wall=sn.simT;r.acc=0;r.q.length=0;r.held=false;r.press=false;r.pPx=r.s.px;r.pPy=r.s.py;
+}
+

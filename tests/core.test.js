@@ -1,7 +1,7 @@
 var test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 var html=fs.readFileSync(process.env.CR_HTML||path.join(__dirname,'..','index.html'),'utf8');
 var a=html.indexOf('/*CORE-START*/'),b=html.indexOf('/*CORE-END*/');
-function load(){return new Function(html.slice(a,b)+';return {createRunner:createRunner,runnerInput:runnerInput,runnerAdvance:runnerAdvance,mkLevel:mkLevel,genLevel:genLevel,startState:startState,step:step,LEVELS:LEVELS,DT:DT,T:T,SPEEDS:SPEEDS};')();}
+function load(){return new Function(html.slice(a,b)+';return {snapshotRunner:snapshotRunner,restoreRunner:restoreRunner,createRunner:createRunner,runnerInput:runnerInput,runnerAdvance:runnerAdvance,mkLevel:mkLevel,genLevel:genLevel,startState:startState,step:step,LEVELS:LEVELS,DT:DT,T:T,SPEEDS:SPEEDS};')();}
 var api=load();
 function sim(objs,speed,n,hold,mode,mini){
   var lv=api.mkLevel({objs:objs,speed:speed,end:200,h:8,mode:mode||'cube'});var s=api.startState(lv,0);
@@ -67,4 +67,17 @@ test('l\'entrée très brève (moins d\'un pas) déclenche quand même un saut',
   api.runnerInput(r,0.0001,true);api.runnerInput(r,0.0002,false);
   var peak=0;for(var i=0;i<120;i++){api.runnerAdvance(r,1/60);if(s.py>peak)peak=s.py;}
   assert.ok(peak/api.T>1.5,'pic '+peak/api.T);
+});
+
+test('point de contrôle : la restauration redonne exactement le même futur (mode, gravité, taille, objets déclenchés)',function(){
+  var objs=[['T',6,0,'mode','ship',1],['T',10,0,'size',1,1],['T',14,0,'grav',1,1],['O',20,1,'y'],['P',26,0,'y',0]];
+  var lv=api.mkLevel({objs:objs,speed:10.39,end:200,h:8,mode:'cube'}),s=api.startState(lv,0),r=api.createRunner(lv,s);
+  api.runnerInput(r,0.5,true);api.runnerInput(r,0.9,false);api.runnerInput(r,1.3,true);api.runnerInput(r,1.45,false);
+  for(var q=0;q<16;q++)api.runnerAdvance(r,0.1);
+  var snap=api.snapshotRunner(r);var inputs=[[0.2,0],[0.6,1],[1.0,0]];
+  function future(){inputs.forEach(function(e){api.runnerInput(r,r.simT+e[0],e[1]);});r.trace=[];for(var q=0;q<20;q++)api.runnerAdvance(r,0.1);return r.trace.slice();}
+  var a=future();
+  api.restoreRunner(r,snap);
+  var b=future();
+  assert.ok(a.length>100);assert.deepEqual(b,a);
 });
