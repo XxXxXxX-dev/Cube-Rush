@@ -1,7 +1,7 @@
 var test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 var html=fs.readFileSync(process.env.CR_HTML||path.join(__dirname,'..','index.html'),'utf8');
 var a=html.indexOf('/*CORE-START*/'),b=html.indexOf('/*CORE-END*/');
-function load(){return new Function(html.slice(a,b)+';return {mkLevel:mkLevel,genLevel:genLevel,startState:startState,step:step,LEVELS:LEVELS,DT:DT,T:T,SPEEDS:SPEEDS};')();}
+function load(){return new Function(html.slice(a,b)+';return {createRunner:createRunner,runnerInput:runnerInput,runnerAdvance:runnerAdvance,mkLevel:mkLevel,genLevel:genLevel,startState:startState,step:step,LEVELS:LEVELS,DT:DT,T:T,SPEEDS:SPEEDS};')();}
 var api=load();
 function sim(objs,speed,n,hold,mode,mini){
   var lv=api.mkLevel({objs:objs,speed:speed,end:200,h:8,mode:mode||'cube'});var s=api.startState(lv,0);
@@ -37,4 +37,34 @@ test('déterminisme : mêmes entrées, même résultat',function(){
 });
 test('un pique sans saut tue le joueur',function(){
   assert.ok(sim([['S',12,0,0]],10.39,3000).s.dead);
+});
+
+function replay(fps,seconds,log,def){
+  var lv=api.mkLevel(def),s=api.startState(lv,0),r=api.createRunner(lv,s);r.trace=[];
+  var dt=1/fps,k=0,wall=0,frames=Math.round(seconds*fps);
+  for(var f=0;f<frames;f++){
+    // les entrées sont livrées avec leur horodatage exact dans la fenêtre de la trame
+    while(k<log.length&&log[k][0]<=wall+dt){api.runnerInput(r,log[k][0],log[k][1]);k++;}
+    api.runnerAdvance(r,dt);wall+=dt;
+  }
+  return r.trace;
+}
+test('mêmes entrées horodatées = mêmes trajectoires à 30, 60, 144 et 240 FPS',function(){
+  var log=[[0.10,1],[0.2331,0],[0.9,1],[1.0713,0],[1.9,1],[2.05,0],[2.6,1],[2.7,0]];
+  var def={objs:[['S',14,0,0],['B',20,0,3,1],['S',30,0,0]],speed:10.39,end:200,h:8,mode:'cube'};
+  var ref=replay(240,3.5,log,def);
+  [30,60,144].forEach(function(fps){
+    var tr=replay(fps,3.5,log,def),n=Math.min(tr.length,ref.length);
+    assert.ok(Math.abs(tr.length-ref.length)<=2,fps+' fps : longueurs '+tr.length+' / '+ref.length);
+    for(var i=0;i<n;i++){assert.deepEqual(tr[i],ref[i],fps+' fps : écart au pas '+i);}
+  });
+});
+test('tous les niveaux : un pique pris de face tue à chaque vitesse (pas de traversée)',function(){
+  api.SPEEDS.forEach(function(v){assert.ok(sim([['S',12,0,0]],v,4000).s.dead,'vitesse '+v);});
+});
+test('l\'entrée très brève (moins d\'un pas) déclenche quand même un saut',function(){
+  var lv=api.mkLevel({objs:[],speed:10.39,end:200,h:8,mode:'cube'}),s=api.startState(lv,0),r=api.createRunner(lv,s);
+  api.runnerInput(r,0.0001,true);api.runnerInput(r,0.0002,false);
+  var peak=0;for(var i=0;i<120;i++){api.runnerAdvance(r,1/60);if(s.py>peak)peak=s.py;}
+  assert.ok(peak/api.T>1.5,'pic '+peak/api.T);
 });
