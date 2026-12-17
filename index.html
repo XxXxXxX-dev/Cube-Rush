@@ -157,7 +157,7 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
 <p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Vol, zigzag et saut chargé se maintiennent ; bascule, dérive et téléportation se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip, <kbd>P</kbd> l'entraînement (<kbd>C</kbd> pose un point de contrôle, <kbd>Z</kbd> le retire ; aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
 
 <script>
-/*CORE-START*/var VERSION='1.4.0';
+/*CORE-START*/var VERSION='1.5.0';
 
 /* Valeurs de référence du genre converties : 1 bloc = 30 unités = 60 px, 60 images/s.
    Saut du cube : 11,18 u/image soit 1341 px/s, gravité 0,958 u/image² soit 6899 px/s², hauteur 2,17 blocs. */
@@ -584,6 +584,50 @@ function restoreRunner(r,sn){
   r.simT=sn.simT;r.wall=sn.simT;r.acc=0;r.q.length=0;r.held=false;r.press=false;r.pPx=r.s.px;r.pPy=r.s.py;
 }
 
+/* ---------- Échange de niveaux : JSON versionné, validation stricte, migration des anciens codes CR1 ----------
+   Aucun code n'est jamais exécuté : le texte est analysé par JSON.parse puis reconstruit objet par objet. */
+var LEVEL_FORMAT='cube-rush-level',LEVEL_VERSION=2,MAX_OBJS=20000,MAX_X=5000;
+function levelToJson(m){
+  return JSON.stringify({format:LEVEL_FORMAT,version:LEVEL_VERSION,name:String(m.name||'Niveau'),hue:m.hue|0,speed:m.speed,mode:m.mode||'cube',rows:m.h||8,end:m.end||0,
+    objects:typeof m.objs==='string'?parseObjs(m.objs):m.objs},null,1);
+}
+function validateLevelJson(text){
+  var d;
+  try{d=JSON.parse(String(text));}catch(e){throw new Error('JSON invalide.');}
+  if(!d||typeof d!=='object'||d.format!==LEVEL_FORMAT)throw new Error('Ce fichier n\'est pas un niveau Cube Rush.');
+  if(!(d.version>=1&&d.version<=LEVEL_VERSION&&d.version===(d.version|0)))throw new Error('Version de niveau non prise en charge : '+d.version+'.');
+  var name=String(d.name==null?'Niveau importé':d.name).slice(0,40);
+  var hue=Number(d.hue);if(!(hue>=0&&hue<=360))hue=200;
+  var speed=Number(d.speed);if(!(speed>=3&&speed<=25))throw new Error('Vitesse hors limites.');
+  if(MODES.indexOf(d.mode)<0)throw new Error('Mode de départ inconnu.');
+  var rows=Number(d.rows==null?8:d.rows);if(!(rows>=6&&rows<=16&&rows===(rows|0)))throw new Error('Hauteur hors limites.');
+  var end=Number(d.end||0);if(!(end>=0&&end<=MAX_X))throw new Error('Fin du niveau hors limites.');
+  if(!Array.isArray(d.objects))throw new Error('Liste d\'objets manquante.');
+  if(d.objects.length>MAX_OBJS)throw new Error('Niveau trop gros.');
+  var KINDS={O:'yprbgkde',P:'yprb'},out=[];
+  d.objects.forEach(function(o,i){
+    var bad=function(){throw new Error('Objet '+(i+1)+' invalide.');};
+    if(!Array.isArray(o)||typeof o[0]!=='string')bad();
+    var t=o[0],x=o[1],y=o[2];
+    if(!(x===(x|0)&&x>=0&&x<=MAX_X&&y===(y|0)&&y>=0&&y<rows))bad();
+    if(t==='B'||t==='W'){if(o.length!==3)bad();out.push([t,x,y]);}
+    else if(t==='S'){out.push([t,x,y,o[3]?1:0]);}
+    else if(t==='G'){out.push([t,x,0]);}
+    else if(t==='P'){if(KINDS.P.indexOf(o[3])<0||typeof o[3]!=='string')bad();out.push([t,x,y,o[3],o[4]?1:0]);}
+    else if(t==='O'){if(typeof o[3]!=='string'||o[3].length!==1||KINDS.O.indexOf(o[3])<0)bad();out.push([t,x,y,o[3]]);}
+    else if(t==='T'){
+      var k=o[3],v=o[4];
+      if(k==='grav'){if(v!==1&&v!==-1)bad();}
+      else if(k==='speed'){if(!(v===(v|0)&&v>=0&&v<SPEEDS.length))bad();}
+      else if(k==='size'){if(v!==0&&v!==1)bad();}
+      else if(k==='mode'){if(MODES.indexOf(v)<0)bad();}
+      else bad();
+      out.push([t,x,y,k,v,o[5]?1:0]);
+    }else bad();
+  });
+  return {name:name,hue:Math.round(hue)%360,speed:nearSpeed(speed),mode:d.mode,end:end,objs:serObjs(out),h:rows};
+}
+
 /*CORE-END*/
 
 (function(){
@@ -792,6 +836,7 @@ function restoreRunner(r,sn){
         '<button class="sm" type="button" data-act="pm" data-i="'+i+'">Jouer</button>'+
         '<button class="sm alt" type="button" data-act="em" data-i="'+i+'">Éditer</button>'+
         '<button class="sm alt" type="button" data-act="xm" data-i="'+i+'">Code</button>'+
+        '<button class="sm alt" type="button" data-act="xj" data-i="'+i+'">JSON</button>'+
         (owner?'<button class="sm" type="button" data-act="og" data-i="'+i+'">Ajouter au jeu</button>':'')+
         '<button class="sm '+(delConfirm===i?'danger':'alt')+'" type="button" data-act="dm" data-i="'+i+'">'+(delConfirm===i?'Confirmer':'Suppr.')+'</button></div>';
     });
@@ -814,7 +859,7 @@ function restoreRunner(r,sn){
     var ta=document.getElementById('codeBox');ta.value=text;
   }
   function showImport(){
-    ov.innerHTML='<h1>Importer</h1><p>Colle un code de niveau Cube Rush.</p><textarea id="codeBox"></textarea>'+
+    ov.innerHTML='<h1>Importer</h1><p>Colle un code de niveau Cube Rush (CR1…) ou un niveau au format JSON.</p><textarea id="codeBox"></textarea>'+
       '<div class="row"><button type="button" data-act="doimp">Importer</button><button type="button" class="alt" data-act="close">Annuler</button></div><p id="codeMsg"></p>';
     ov.hidden=false;
   }
@@ -879,6 +924,7 @@ function restoreRunner(r,sn){
     else if(a==='pm')playMy(i);
     else if(a==='em')openEditor(i);
     else if(a==='xm'){showExport(levelCode(my[i]),'Code du niveau');}
+    else if(a==='xj'){showExport(levelToJson(my[i]),'Niveau en JSON');}
     else if(a==='dm'){
       if(delConfirm===i){my.splice(i,1);saveMy();delConfirm=-1;}else delConfirm=i;
       showMenu();
@@ -887,7 +933,8 @@ function restoreRunner(r,sn){
     else if(a==='imp')showImport();
     else if(a==='doimp'){
       try{
-        var m=parseCode(document.getElementById('codeBox').value);
+        var txt=document.getElementById('codeBox').value.trim();
+        var m=txt.charAt(0)==='{'?Object.assign({id:'u'+Date.now().toString(36)+Math.floor(Math.random()*999)},validateLevelJson(txt)):parseCode(txt);
         loadMy();my.push(m);saveMy();showMenu();
       }catch(err){msg(err.message||'Code invalide.');}
     }
@@ -1276,7 +1323,11 @@ function restoreRunner(r,sn){
       '<button type="button" class="alt tb" data-p="inv" id="invBtn" aria-pressed="false" title="Touche R">Retourné</button>'+
       '<span class="grow"></span>'+
       '<button type="button" class="alt" data-p="save">Enregistrer</button>'+
+      '<button type="button" class="alt" data-p="zout" title="Touche -">Zoom −</button>'+
+      '<button type="button" class="alt" data-p="zin" title="Touche +">Zoom +</button>'+
+      '<button type="button" class="alt tb" data-p="beat" aria-pressed="false" title="Repères de rythme">Rythme</button>'+
       '<button type="button" class="alt" data-p="export">Code</button>'+
+      '<button type="button" class="alt" data-p="xjson">JSON</button>'+
       '<button type="button" class="alt" data-p="clear" id="clearBtn">Tout effacer</button>'+
       '<button type="button" class="alt" data-p="menu">Menu</button></div>'+
       '<details class="settings"><summary>Réglages du niveau</summary><div class="fields">'+
@@ -1418,6 +1469,7 @@ function restoreRunner(r,sn){
     });
     E.dirty=true;selectTool('select');emsg('Collé. Flèches pour ajuster la position.');
   }
+  function zoomBy(f){E.zoom=Math.max(0.5,Math.min(2.2,(E.zoom||1)*f));E.dirty=true;rebuild();clampCam();emsg('Zoom '+Math.round(E.zoom*100)+' %.');}
   function selAll(){E.sel={};Object.keys(E.map).forEach(function(k){E.sel[k]=1;});selectTool('select');emsg(Object.keys(E.sel).length+' objets sélectionnés.');}
   function dupSel(){
     var os=selObjs();if(!os.length){emsg('Sélectionne d\'abord des objets.');return;}
@@ -1448,7 +1500,7 @@ function restoreRunner(r,sn){
   }
   function rebuild(){
     E.lv=mkLevel(edLevel());E.dirty=false;
-    E.cell=Math.max(26,Math.min(58,Math.floor((GYE-26)/E.lv.ceilR)));
+    E.cell=Math.max(14,Math.min(90,Math.floor(Math.max(26,Math.min(58,Math.floor((GYE-26)/E.lv.ceilR)))*(E.zoom||1))));
   }
   function levelLen(){return Math.max(E.lv?E.lv.end:40,40)+8;}
   function openEditor(i){
@@ -1503,6 +1555,10 @@ function restoreRunner(r,sn){
     else if(a==='copy')copySel();
     else if(a==='paste')pasteAt(Math.floor(E.cam)+3,1);
     else if(a==='del')delSel();
+    else if(a==='zin')zoomBy(1.25);
+    else if(a==='zout')zoomBy(0.8);
+    else if(a==='beat'){E.beat=!E.beat;t.setAttribute('aria-pressed',E.beat?'true':'false');}
+    else if(a==='xjson'){autosave();showExport(levelToJson({name:E.data.name,hue:E.data.hue,speed:E.data.speed,mode:E.data.mode,end:E.data.end||0,objs:mapToObjs(),h:E.data.h}),'Niveau en JSON');}
     else if(a==='dup')dupSel();
     else if(a==='mirh')mirror(0);
     else if(a==='mirv')mirror(1);
@@ -1575,6 +1631,11 @@ function restoreRunner(r,sn){
     ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=1;
     for(x=c0;x<=c1;x++){var gx=(x-E.cam)*cs;ctx.beginPath();ctx.moveTo(gx,GYE-rows*cs);ctx.lineTo(gx,GYE);ctx.stroke();}
     for(y=0;y<=rows;y++){ctx.beginPath();ctx.moveTo(0,GYE-y*cs);ctx.lineTo(W,GYE-y*cs);ctx.stroke();}
+    if(E.beat){
+      var bw=2.2,b0=Math.max(0,Math.floor((E.cam-1)/bw)),b1=Math.ceil((E.cam+W/cs+1)/bw);
+      for(var bi=b0;bi<=b1;bi++){var bx=(bi*bw-E.cam)*cs;ctx.strokeStyle=bi%2===0?'rgba(94,234,212,.55)':'rgba(94,234,212,.22)';ctx.lineWidth=bi%4===0?2:1;ctx.beginPath();ctx.moveTo(bx,GYE-rows*cs);ctx.lineTo(bx,GYE);ctx.stroke();}
+      ctx.lineWidth=1;
+    }
     ctx.save();ctx.translate(-E.cam*cs,GYE);ctx.scale(sc,sc);
     drawWorld(E.lv,hue,c0,c1,null,tt,0.9);
     var sx=(E.data.start|0)*T,ex=E.lv.end*T;
@@ -1721,7 +1782,7 @@ function restoreRunner(r,sn){
   cv.addEventListener('contextmenu',function(e){e.preventDefault();});
   cv.addEventListener('wheel',function(e){
     if(mode!=='edit')return;
-    e.preventDefault();E.cam+=((e.deltaX||0)+(e.deltaY||0))/E.cell;clampCam();
+    e.preventDefault();if(e.ctrlKey){zoomBy(e.deltaY<0?1.1:0.9);return;}E.cam+=((e.deltaX||0)+(e.deltaY||0))/E.cell;clampCam();
   },{passive:false});
   window.addEventListener('pointerup',release);
   window.addEventListener('pointercancel',release);
@@ -1744,6 +1805,8 @@ function restoreRunner(r,sn){
       else if(ctrl&&e.code==='KeyC'){e.preventDefault();copySel();}
       else if(ctrl&&e.code==='KeyA'){e.preventDefault();selAll();}
       else if(ctrl&&e.code==='KeyD'){e.preventDefault();dupSel();}
+      else if((e.key==='+'||e.key==='=')&&!ctrl){zoomBy(1.25);}
+      else if((e.key==='-'||e.key==='_')&&!ctrl){zoomBy(0.8);}
       else if(e.code==='KeyM'&&!ctrl){mirror(0);}
       else if(e.code==='KeyF'&&!ctrl){mirror(1);}
       else if(ctrl&&e.code==='KeyV'){e.preventDefault();var hv=E.hover;pasteAt(hv?hv.col:Math.floor(E.cam)+3,hv&&hv.row>=0?hv.row:1);}

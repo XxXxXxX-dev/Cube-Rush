@@ -1,7 +1,7 @@
 var test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 var html=fs.readFileSync(process.env.CR_HTML||path.join(__dirname,'..','index.html'),'utf8');
 var a=html.indexOf('/*CORE-START*/'),b=html.indexOf('/*CORE-END*/');
-function load(){return new Function(html.slice(a,b)+';return {snapshotRunner:snapshotRunner,restoreRunner:restoreRunner,createRunner:createRunner,runnerInput:runnerInput,runnerAdvance:runnerAdvance,mkLevel:mkLevel,genLevel:genLevel,startState:startState,step:step,LEVELS:LEVELS,DT:DT,T:T,SPEEDS:SPEEDS};')();}
+function load(){return new Function(html.slice(a,b)+';return {levelToJson:levelToJson,validateLevelJson:validateLevelJson,serObjs:serObjs,snapshotRunner:snapshotRunner,restoreRunner:restoreRunner,createRunner:createRunner,runnerInput:runnerInput,runnerAdvance:runnerAdvance,mkLevel:mkLevel,genLevel:genLevel,startState:startState,step:step,LEVELS:LEVELS,DT:DT,T:T,SPEEDS:SPEEDS};')();}
 var api=load();
 function sim(objs,speed,n,hold,mode,mini){
   var lv=api.mkLevel({objs:objs,speed:speed,end:200,h:8,mode:mode||'cube'});var s=api.startState(lv,0);
@@ -80,4 +80,29 @@ test('point de contrôle : la restauration redonne exactement le même futur (mo
   api.restoreRunner(r,snap);
   var b=future();
   assert.ok(a.length>100);assert.deepEqual(b,a);
+});
+
+test('JSON de niveau : aller-retour sans perte',function(){
+  var objs='B,3,0;S,6,0,0;S,9,7,1;W,12,2;G,15,0;P,18,0,y,0;O,20,2,k;T,24,0,mode,ship,1;T,30,0,size,1,0;T,34,0,speed,3,1;T,40,0,grav,-1,1';
+  var m={name:'Test',hue:120,speed:10.39,mode:'cube',end:50,objs:objs,h:8};
+  var back=api.validateLevelJson(api.levelToJson(m));
+  assert.equal(back.name,'Test');assert.equal(back.objs,api.serObjs(JSON.parse(api.levelToJson(m)).objects.map(function(o){return o;})));
+  assert.equal(back.speed,10.39);assert.equal(back.h,8);assert.equal(back.mode,'cube');
+});
+test('JSON de niveau : refuse les contenus invalides',function(){
+  var ok=JSON.parse(api.levelToJson({name:'x',hue:1,speed:10.39,mode:'cube',end:10,objs:'B,1,0',h:8}));
+  function bad(mut,msg){var d=JSON.parse(JSON.stringify(ok));mut(d);assert.throws(function(){api.validateLevelJson(JSON.stringify(d));},msg);}
+  assert.throws(function(){api.validateLevelJson('pas du json');});
+  assert.throws(function(){api.validateLevelJson('{"format":"autre"}');});
+  bad(function(d){d.version=99;});
+  bad(function(d){d.speed=1000;});
+  bad(function(d){d.mode='teleporteur';});
+  bad(function(d){d.objects=[['X',1,1]];});
+  bad(function(d){d.objects=[['B',-3,0]];});
+  bad(function(d){d.objects=[['B',1,99]];});
+  bad(function(d){d.objects=[['O',1,1,'z']];});
+  bad(function(d){d.objects=[['T',1,0,'mode','__proto__',1]];});
+  bad(function(d){d.objects=[['T',1,0,'speed',9,1]];});
+  bad(function(d){d.objects=new Array(20001).fill(['B',1,0]);});
+  bad(function(d){d.objects=[['B',1,0,'alert(1)']];});
 });

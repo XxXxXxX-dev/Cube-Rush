@@ -2,7 +2,15 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
-## [1.4.0] - non publiée
+## [1.5.0] - non publiée
+### Nouveautés
+- Éditeur : zoom (boutons, touches + et -, Ctrl+molette), repères de rythme calés sur les temps de la musique du jeu (bouton Rythme).
+- Format de niveau JSON versionné (`format`, `version`), avec export (éditeur et menu) et import ; validation stricte (types, bornes, whitelist d'objets, taille) et aucun code exécuté ; les anciens codes `CR1.` restent importables.
+- Tests : aller-retour sans perte et rejet de 13 types de contenus invalides.
+### Problèmes connus
+- Les repères de rythme n'ont pas de réglage de BPM ni de décalage : ils suivent le temps fixe du jeu (2,2 blocs). Pas de calques, groupes ni canaux de couleur.
+
+## [1.4.0]
 ### Nouveautés
 - Mode entraînement (touche P ou bouton) : points de contrôle manuels (C), retrait du dernier (Z) et automatiques (toutes les 3 s au sol). Chaque point restaure tout l'état : position, vitesse, mode, gravité, taille, objets déjà utilisés, horloge de simulation et musique. Aucun record n'est enregistré en entraînement.
 - Test automatique : après restauration, le futur est identique à l'octet près.

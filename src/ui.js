@@ -206,6 +206,7 @@
         '<button class="sm" type="button" data-act="pm" data-i="'+i+'">Jouer</button>'+
         '<button class="sm alt" type="button" data-act="em" data-i="'+i+'">Éditer</button>'+
         '<button class="sm alt" type="button" data-act="xm" data-i="'+i+'">Code</button>'+
+        '<button class="sm alt" type="button" data-act="xj" data-i="'+i+'">JSON</button>'+
         (owner?'<button class="sm" type="button" data-act="og" data-i="'+i+'">Ajouter au jeu</button>':'')+
         '<button class="sm '+(delConfirm===i?'danger':'alt')+'" type="button" data-act="dm" data-i="'+i+'">'+(delConfirm===i?'Confirmer':'Suppr.')+'</button></div>';
     });
@@ -228,7 +229,7 @@
     var ta=document.getElementById('codeBox');ta.value=text;
   }
   function showImport(){
-    ov.innerHTML='<h1>Importer</h1><p>Colle un code de niveau Cube Rush.</p><textarea id="codeBox"></textarea>'+
+    ov.innerHTML='<h1>Importer</h1><p>Colle un code de niveau Cube Rush (CR1…) ou un niveau au format JSON.</p><textarea id="codeBox"></textarea>'+
       '<div class="row"><button type="button" data-act="doimp">Importer</button><button type="button" class="alt" data-act="close">Annuler</button></div><p id="codeMsg"></p>';
     ov.hidden=false;
   }
@@ -293,6 +294,7 @@
     else if(a==='pm')playMy(i);
     else if(a==='em')openEditor(i);
     else if(a==='xm'){showExport(levelCode(my[i]),'Code du niveau');}
+    else if(a==='xj'){showExport(levelToJson(my[i]),'Niveau en JSON');}
     else if(a==='dm'){
       if(delConfirm===i){my.splice(i,1);saveMy();delConfirm=-1;}else delConfirm=i;
       showMenu();
@@ -301,7 +303,8 @@
     else if(a==='imp')showImport();
     else if(a==='doimp'){
       try{
-        var m=parseCode(document.getElementById('codeBox').value);
+        var txt=document.getElementById('codeBox').value.trim();
+        var m=txt.charAt(0)==='{'?Object.assign({id:'u'+Date.now().toString(36)+Math.floor(Math.random()*999)},validateLevelJson(txt)):parseCode(txt);
         loadMy();my.push(m);saveMy();showMenu();
       }catch(err){msg(err.message||'Code invalide.');}
     }
@@ -690,7 +693,11 @@
       '<button type="button" class="alt tb" data-p="inv" id="invBtn" aria-pressed="false" title="Touche R">Retourné</button>'+
       '<span class="grow"></span>'+
       '<button type="button" class="alt" data-p="save">Enregistrer</button>'+
+      '<button type="button" class="alt" data-p="zout" title="Touche -">Zoom −</button>'+
+      '<button type="button" class="alt" data-p="zin" title="Touche +">Zoom +</button>'+
+      '<button type="button" class="alt tb" data-p="beat" aria-pressed="false" title="Repères de rythme">Rythme</button>'+
       '<button type="button" class="alt" data-p="export">Code</button>'+
+      '<button type="button" class="alt" data-p="xjson">JSON</button>'+
       '<button type="button" class="alt" data-p="clear" id="clearBtn">Tout effacer</button>'+
       '<button type="button" class="alt" data-p="menu">Menu</button></div>'+
       '<details class="settings"><summary>Réglages du niveau</summary><div class="fields">'+
@@ -832,6 +839,7 @@
     });
     E.dirty=true;selectTool('select');emsg('Collé. Flèches pour ajuster la position.');
   }
+  function zoomBy(f){E.zoom=Math.max(0.5,Math.min(2.2,(E.zoom||1)*f));E.dirty=true;rebuild();clampCam();emsg('Zoom '+Math.round(E.zoom*100)+' %.');}
   function selAll(){E.sel={};Object.keys(E.map).forEach(function(k){E.sel[k]=1;});selectTool('select');emsg(Object.keys(E.sel).length+' objets sélectionnés.');}
   function dupSel(){
     var os=selObjs();if(!os.length){emsg('Sélectionne d\'abord des objets.');return;}
@@ -862,7 +870,7 @@
   }
   function rebuild(){
     E.lv=mkLevel(edLevel());E.dirty=false;
-    E.cell=Math.max(26,Math.min(58,Math.floor((GYE-26)/E.lv.ceilR)));
+    E.cell=Math.max(14,Math.min(90,Math.floor(Math.max(26,Math.min(58,Math.floor((GYE-26)/E.lv.ceilR)))*(E.zoom||1))));
   }
   function levelLen(){return Math.max(E.lv?E.lv.end:40,40)+8;}
   function openEditor(i){
@@ -917,6 +925,10 @@
     else if(a==='copy')copySel();
     else if(a==='paste')pasteAt(Math.floor(E.cam)+3,1);
     else if(a==='del')delSel();
+    else if(a==='zin')zoomBy(1.25);
+    else if(a==='zout')zoomBy(0.8);
+    else if(a==='beat'){E.beat=!E.beat;t.setAttribute('aria-pressed',E.beat?'true':'false');}
+    else if(a==='xjson'){autosave();showExport(levelToJson({name:E.data.name,hue:E.data.hue,speed:E.data.speed,mode:E.data.mode,end:E.data.end||0,objs:mapToObjs(),h:E.data.h}),'Niveau en JSON');}
     else if(a==='dup')dupSel();
     else if(a==='mirh')mirror(0);
     else if(a==='mirv')mirror(1);
@@ -989,6 +1001,11 @@
     ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=1;
     for(x=c0;x<=c1;x++){var gx=(x-E.cam)*cs;ctx.beginPath();ctx.moveTo(gx,GYE-rows*cs);ctx.lineTo(gx,GYE);ctx.stroke();}
     for(y=0;y<=rows;y++){ctx.beginPath();ctx.moveTo(0,GYE-y*cs);ctx.lineTo(W,GYE-y*cs);ctx.stroke();}
+    if(E.beat){
+      var bw=2.2,b0=Math.max(0,Math.floor((E.cam-1)/bw)),b1=Math.ceil((E.cam+W/cs+1)/bw);
+      for(var bi=b0;bi<=b1;bi++){var bx=(bi*bw-E.cam)*cs;ctx.strokeStyle=bi%2===0?'rgba(94,234,212,.55)':'rgba(94,234,212,.22)';ctx.lineWidth=bi%4===0?2:1;ctx.beginPath();ctx.moveTo(bx,GYE-rows*cs);ctx.lineTo(bx,GYE);ctx.stroke();}
+      ctx.lineWidth=1;
+    }
     ctx.save();ctx.translate(-E.cam*cs,GYE);ctx.scale(sc,sc);
     drawWorld(E.lv,hue,c0,c1,null,tt,0.9);
     var sx=(E.data.start|0)*T,ex=E.lv.end*T;
@@ -1135,7 +1152,7 @@
   cv.addEventListener('contextmenu',function(e){e.preventDefault();});
   cv.addEventListener('wheel',function(e){
     if(mode!=='edit')return;
-    e.preventDefault();E.cam+=((e.deltaX||0)+(e.deltaY||0))/E.cell;clampCam();
+    e.preventDefault();if(e.ctrlKey){zoomBy(e.deltaY<0?1.1:0.9);return;}E.cam+=((e.deltaX||0)+(e.deltaY||0))/E.cell;clampCam();
   },{passive:false});
   window.addEventListener('pointerup',release);
   window.addEventListener('pointercancel',release);
@@ -1158,6 +1175,8 @@
       else if(ctrl&&e.code==='KeyC'){e.preventDefault();copySel();}
       else if(ctrl&&e.code==='KeyA'){e.preventDefault();selAll();}
       else if(ctrl&&e.code==='KeyD'){e.preventDefault();dupSel();}
+      else if((e.key==='+'||e.key==='=')&&!ctrl){zoomBy(1.25);}
+      else if((e.key==='-'||e.key==='_')&&!ctrl){zoomBy(0.8);}
       else if(e.code==='KeyM'&&!ctrl){mirror(0);}
       else if(e.code==='KeyF'&&!ctrl){mirror(1);}
       else if(ctrl&&e.code==='KeyV'){e.preventDefault();var hv=E.hover;pasteAt(hv?hv.col:Math.floor(E.cam)+3,hv&&hv.row>=0?hv.row:1);}

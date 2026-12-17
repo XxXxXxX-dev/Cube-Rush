@@ -411,3 +411,47 @@ function restoreRunner(r,sn){
   r.simT=sn.simT;r.wall=sn.simT;r.acc=0;r.q.length=0;r.held=false;r.press=false;r.pPx=r.s.px;r.pPy=r.s.py;
 }
 
+/* ---------- Échange de niveaux : JSON versionné, validation stricte, migration des anciens codes CR1 ----------
+   Aucun code n'est jamais exécuté : le texte est analysé par JSON.parse puis reconstruit objet par objet. */
+var LEVEL_FORMAT='cube-rush-level',LEVEL_VERSION=2,MAX_OBJS=20000,MAX_X=5000;
+function levelToJson(m){
+  return JSON.stringify({format:LEVEL_FORMAT,version:LEVEL_VERSION,name:String(m.name||'Niveau'),hue:m.hue|0,speed:m.speed,mode:m.mode||'cube',rows:m.h||8,end:m.end||0,
+    objects:typeof m.objs==='string'?parseObjs(m.objs):m.objs},null,1);
+}
+function validateLevelJson(text){
+  var d;
+  try{d=JSON.parse(String(text));}catch(e){throw new Error('JSON invalide.');}
+  if(!d||typeof d!=='object'||d.format!==LEVEL_FORMAT)throw new Error('Ce fichier n\'est pas un niveau Cube Rush.');
+  if(!(d.version>=1&&d.version<=LEVEL_VERSION&&d.version===(d.version|0)))throw new Error('Version de niveau non prise en charge : '+d.version+'.');
+  var name=String(d.name==null?'Niveau importé':d.name).slice(0,40);
+  var hue=Number(d.hue);if(!(hue>=0&&hue<=360))hue=200;
+  var speed=Number(d.speed);if(!(speed>=3&&speed<=25))throw new Error('Vitesse hors limites.');
+  if(MODES.indexOf(d.mode)<0)throw new Error('Mode de départ inconnu.');
+  var rows=Number(d.rows==null?8:d.rows);if(!(rows>=6&&rows<=16&&rows===(rows|0)))throw new Error('Hauteur hors limites.');
+  var end=Number(d.end||0);if(!(end>=0&&end<=MAX_X))throw new Error('Fin du niveau hors limites.');
+  if(!Array.isArray(d.objects))throw new Error('Liste d\'objets manquante.');
+  if(d.objects.length>MAX_OBJS)throw new Error('Niveau trop gros.');
+  var KINDS={O:'yprbgkde',P:'yprb'},out=[];
+  d.objects.forEach(function(o,i){
+    var bad=function(){throw new Error('Objet '+(i+1)+' invalide.');};
+    if(!Array.isArray(o)||typeof o[0]!=='string')bad();
+    var t=o[0],x=o[1],y=o[2];
+    if(!(x===(x|0)&&x>=0&&x<=MAX_X&&y===(y|0)&&y>=0&&y<rows))bad();
+    if(t==='B'||t==='W'){if(o.length!==3)bad();out.push([t,x,y]);}
+    else if(t==='S'){out.push([t,x,y,o[3]?1:0]);}
+    else if(t==='G'){out.push([t,x,0]);}
+    else if(t==='P'){if(KINDS.P.indexOf(o[3])<0||typeof o[3]!=='string')bad();out.push([t,x,y,o[3],o[4]?1:0]);}
+    else if(t==='O'){if(typeof o[3]!=='string'||o[3].length!==1||KINDS.O.indexOf(o[3])<0)bad();out.push([t,x,y,o[3]]);}
+    else if(t==='T'){
+      var k=o[3],v=o[4];
+      if(k==='grav'){if(v!==1&&v!==-1)bad();}
+      else if(k==='speed'){if(!(v===(v|0)&&v>=0&&v<SPEEDS.length))bad();}
+      else if(k==='size'){if(v!==0&&v!==1)bad();}
+      else if(k==='mode'){if(MODES.indexOf(v)<0)bad();}
+      else bad();
+      out.push([t,x,y,k,v,o[5]?1:0]);
+    }else bad();
+  });
+  return {name:name,hue:Math.round(hue)%360,speed:nearSpeed(speed),mode:d.mode,end:end,objs:serObjs(out),h:rows};
+}
+
