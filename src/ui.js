@@ -12,7 +12,7 @@
   var MODEL={cube:'CUB',ship:'VAI',ball:'BOU',ufo:'OVN',wave:'OND',robot:'ROB',spider:'ARA',swing:'PLA'};
   var SPDC=['#ff9f43','#3fa9ff','#4be08a','#ff7ad9','#ff4d4d'],SPDL=['×0,5','×1','×2','×3','×4'];
 
-  var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,held=false,pressNow=false,acc=0,last=0,alpha=1,showHb=false,noclip=false;
+  var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,R=null,last=0,alpha=1,showHb=false,noclip=false;
   var pPx=0,pPy=0,parts=[],rings=[],trail=[],wtrail=[],deadT=0,shake=0,pulse=0,sq=1,rot=0,lastBeat=-1,sound=true,ac=null,trailT=0,ceilA=0.3,runT=0;
   var my=[],delConfirm=-1;
   var E={data:null,map:{},tool:'B',cam:0,hover:null,inv:false,tall:true,lv:null,dirty:true,drag:null,lastCell:'',undo:[],redo:[],idx:-1,sel:{},sb:null,clip:[],tab:'deco',cell:55,clearArm:false};
@@ -139,7 +139,7 @@
   }
   function respawn(){
     s=startState(lv,testing?(E.data&&E.data.start|0):0);
-    pPx=s.px;pPy=s.py;rot=0;sq=1;parts=[];rings=[];trail=[];wtrail=[];shake=0;deadT=0;lastBeat=Math.floor(s.px/(T*2.2))-1;acc=0;held=false;
+    pPx=s.px;pPy=s.py;rot=0;sq=1;parts=[];rings=[];trail=[];wtrail=[];shake=0;deadT=0;lastBeat=Math.floor(s.px/(T*2.2))-1;R=createRunner(lv,s);
   }
   function beginPlay(data,label,id,isTest){
     cur=data;lv=mkLevel(data);lv.noclip=noclip;testing=!!isTest;
@@ -1052,13 +1052,9 @@
     var dt=Math.min(0.05,(t-last)/1000||0);last=t;runT+=dt;
     if(mode==='play'&&lv){
       if(!s.dead){
-        acc+=dt;
-        var evAll=0,n=0;
-        while(acc>=DT&&!s.dead&&!s.win&&n<30){
-          pPx=s.px;pPy=s.py;
-          step(s,lv,DT,held,pressNow);pressNow=false;acc-=DT;evAll|=s.ev;n++;
-        }
-        alpha=Math.min(1,acc/DT);
+        var rs=runnerAdvance(R,dt),evAll=rs.ev;
+        if(rs.steps){pPx=R.pPx;pPy=R.pPy;}
+        alpha=Math.min(1,R.acc/DT);
         if(evAll&1){sfxJump();if(s.mode==='cube'||s.mode==='robot'){sq=1.2;burst(s.px-10,0,4,120,60,6);}}
         if(evAll&2){sfxPad();rings.push({x:s.px,y:s.py+hsz(s)/2,r:10,l:0.5});}
         if(evAll&4){sfxOrb();rings.push({x:s.px,y:s.py+hsz(s)/2,r:10,l:0.5});}
@@ -1108,14 +1104,15 @@
   }
 
   /* ---------- Entrées ---------- */
-  function press(){
-    if(mode!=='play')return;
-    held=true;pressNow=true;ctxA();
+  function inputT(e){var ts=(e&&e.timeStamp)||last;return Math.max(R.simT,R.wall+(ts-last)/1000);}
+  function press(e){
+    if(mode!=='play'||!R)return;
+    runnerInput(R,inputT(e),true);ctxA();
   }
-  function release(){held=false;}
+  function release(e){if(mode==='play'&&R)runnerInput(R,inputT(e),false);}
   cv.addEventListener('pointerdown',function(e){
     e.preventDefault();
-    if(mode==='play')press();
+    if(mode==='play')press(e);
     else if(mode==='edit'){try{cv.setPointerCapture(e.pointerId);}catch(err){}edDown(e);}
   });
   cv.addEventListener('pointermove',function(e){if(mode==='edit')edMove(e);});
@@ -1133,7 +1130,7 @@
     var tg=e.target&&e.target.tagName;
     if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
     var jumpKey=e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW';
-    if(mode==='play'&&jumpKey){e.preventDefault();if(!e.repeat)press();else held=true;return;}
+    if(mode==='play'&&jumpKey){e.preventDefault();if(!e.repeat)press(e);return;}
     if(e.code==='KeyH'&&!e.ctrlKey&&!e.metaKey){toggleHb();return;}
     if(e.code==='KeyN'&&!e.ctrlKey&&!e.metaKey){toggleNc();return;}
     if(e.code==='Escape'){leaveToMenu();return;}
@@ -1167,7 +1164,7 @@
     }
   });
   window.addEventListener('keyup',function(e){
-    if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')release();
+    if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')release(e);
   });
 
   loadMy();

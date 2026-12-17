@@ -379,3 +379,26 @@ function step(s,lv,dt,held,press){
   s.ev=ev;
   if(s.px>=lv.end*T)s.win=1;
 }
+
+/* ---------- Boucle de simulation déterministe ----------
+   Les entrées portent un horodatage (secondes sur l'horloge du runner) et sont appliquées au premier pas dont le début est >= à cet horodatage :
+   le résultat ne dépend donc pas du nombre d'images par seconde de l'affichage. */
+function createRunner(lv,s){return {lv:lv,s:s,wall:0,simT:0,acc:0,q:[],held:false,press:false,pPx:s.px,pPy:s.py,log:[]};}
+function runnerInput(r,te,down){
+  var last=r.q.length?r.q[r.q.length-1].t:0;
+  if(te<last)te=last;
+  r.q.push({t:te,d:!!down});r.log.push([Math.round(te*1e6)/1e6,down?1:0]);
+}
+function runnerAdvance(r,dt){
+  var n=0,ev=0;r.wall+=dt;r.acc+=dt;
+  while(r.acc>=DT&&!r.s.dead&&!r.s.win&&n<120){
+    while(r.q.length&&r.q[0].t<=r.simT){var e=r.q.shift();if(e.d){r.held=true;r.press=true;}else r.held=false;}
+    r.pPx=r.s.px;r.pPy=r.s.py;
+    step(r.s,r.lv,DT,r.held,r.press);r.press=false;
+    if(r.trace)r.trace.push([r.s.px,r.s.py,r.s.vy]);
+    r.simT+=DT;r.acc-=DT;ev|=r.s.ev;n++;
+  }
+  if(n>=120&&r.acc>=DT)r.acc=0;
+  return {steps:n,ev:ev};
+}
+
