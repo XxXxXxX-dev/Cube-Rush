@@ -2,7 +2,18 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
-## [1.1.1] - non publiée
+## [1.2.0] - non publiée
+### Nouveautés
+- Simulation fixe à 240 Hz (au lieu de 120 Hz), indépendante de la fréquence d'affichage.
+- Entrées horodatées : un appui est appliqué au bon pas de simulation, même plus court qu'un pas ; les trajectoires sont identiques à 30, 60, 144 et 240 FPS (test automatique).
+- Code découpé dans `src/` (config, core, ui, head/tail) et assemblé en un seul `index.html` par `npm run build` ; les constantes de physique sont toutes dans `src/config.js`.
+- Outils : `tools/calibrate.js` (recalage des hauteurs de saut), `tools/verify-levels.js`.
+### Corrections
+- Hauteurs de saut recalées au nouveau pas (cube 2,13 blocs, mini 1,36, OVNI 1,57, robot 3,52) ; les 7 niveaux restent franchissables.
+### Problèmes connus
+- Pas encore de collision continue (balayée) ni de pentes : à 240 Hz le déplacement maximal par pas reste inférieur à la plus petite hitbox, un test vérifie qu'un pique n'est jamais traversé à toutes les vitesses.
+
+## [1.1.1]
 ### Corrections
 - Changement de taille ou de mode : le joueur garde le côté posé et reste dans le niveau (plus de mort à tort de mini vers normal).
 - Fichier `owner.png` retiré du dépôt.

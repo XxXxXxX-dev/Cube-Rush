@@ -50,3 +50,11 @@ Le dossier `tools/` contient des scripts Node qui simulent le moteur du jeu :
 ## Publier en ligne
 
 Dans les réglages du dépôt, Pages, choisis la branche `main` à la racine : le jeu sera jouable à l'adresse donnée par GitHub.
+
+## Développement
+
+- Le code source est dans `src/`. `npm run build` assemble `index.html` (le fichier à ouvrir ou à publier).
+- `npm test` : tests de physique (hauteurs de saut, déterminisme, FPS identiques) ; `npm run lint` : build à jour, syntaxe, version.
+- `npm run test:levels` : vérifie avec des solveurs que chaque niveau est franchissable (plusieurs minutes).
+- Les constantes de physique sont dans `src/config.js` ; `node tools/calibrate.js` recale les hauteurs de saut si le pas change.
+

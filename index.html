@@ -155,11 +155,11 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
 <p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Vaisseau, onde et robot se maintiennent, boule, planeur et araignée se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip (aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
 
 <script>
-/*CORE-START*/var VERSION='1.1.1';
+/*CORE-START*/var VERSION='1.2.0';
 
 /* Valeurs de Geometry Dash converties : 1 bloc = 30 unités = 60 px, 60 images/s.
    Saut du cube : 11,18 u/image soit 1341 px/s, gravité 0,958 u/image² soit 6899 px/s², hauteur 2,17 blocs. */
-var T=60,DT=1/120,BASE_G=6899,BASE_JV=1358,BASE_V=10.39,CEILR=8;
+var T=60,DT=1/240,BASE_G=6899,BASE_JV=1343,BASE_V=10.39,CEILR=8;
 var SPEEDS=[8.37,10.39,12.91,15.6,19.2];
 var MODES=['cube','ship','ball','ufo','wave','robot','spider','swing'];
 var FALLMAX=1800,RISEMAX=2600;
@@ -168,7 +168,7 @@ var FALLMAX=1800,RISEMAX=2600;
    clic de balle 0,3×saut, clic d'OVNI 7, saut du robot 5,59 maintenu, planeur ×0,8 ; véhicules mini : accélérations et plafonds ÷0,85.
    Les facteurs ci-dessous règlent les hauteurs mesurées : cube 2,13 blocs (mini 1,36), OVNI 1,57 (mini 1,2), robot 3,51 (mini 2,77). */
 var VEL=120;
-var K={cubeMini:0.803,ufoG:0.5243,ufoMini:0.952,robotMini:0.82,robotT:0.2633,shipUp:0.4,shipDown:0.4,swing:0.6};
+var K={cubeMini:0.8001,ufoG:0.5341,ufoMini:0.9514,robotMini:0.8229,robotT:0.2625,shipUp:0.4,shipDown:0.4,swing:0.6};
 
 function rng32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 /* Vitesses de saut de GD 2.1 selon la vitesse (0,5x..4x), rapportées au cube 1x = 11,18 */
@@ -550,6 +550,29 @@ function step(s,lv,dt,held,press){
   s.ev=ev;
   if(s.px>=lv.end*T)s.win=1;
 }
+
+/* ---------- Boucle de simulation déterministe ----------
+   Les entrées portent un horodatage (secondes sur l'horloge du runner) et sont appliquées au premier pas dont le début est >= à cet horodatage :
+   le résultat ne dépend donc pas du nombre d'images par seconde de l'affichage. */
+function createRunner(lv,s){return {lv:lv,s:s,wall:0,simT:0,acc:0,q:[],held:false,press:false,pPx:s.px,pPy:s.py,log:[]};}
+function runnerInput(r,te,down){
+  var last=r.q.length?r.q[r.q.length-1].t:0;
+  if(te<last)te=last;
+  r.q.push({t:te,d:!!down});r.log.push([Math.round(te*1e6)/1e6,down?1:0]);
+}
+function runnerAdvance(r,dt){
+  var n=0,ev=0;r.wall+=dt;r.acc+=dt;
+  while(r.acc>=DT&&!r.s.dead&&!r.s.win&&n<120){
+    while(r.q.length&&r.q[0].t<=r.simT){var e=r.q.shift();if(e.d){r.held=true;r.press=true;}else r.held=false;}
+    r.pPx=r.s.px;r.pPy=r.s.py;
+    step(r.s,r.lv,DT,r.held,r.press);r.press=false;
+    if(r.trace)r.trace.push([r.s.px,r.s.py,r.s.vy]);
+    r.simT+=DT;r.acc-=DT;ev|=r.s.ev;n++;
+  }
+  if(n>=120&&r.acc>=DT)r.acc=0;
+  return {steps:n,ev:ev};
+}
+
 /*CORE-END*/
 
 (function(){
@@ -564,7 +587,7 @@ function step(s,lv,dt,held,press){
   var MODEL={cube:'CUB',ship:'VAI',ball:'BOU',ufo:'OVN',wave:'OND',robot:'ROB',spider:'ARA',swing:'PLA'};
   var SPDC=['#ff9f43','#3fa9ff','#4be08a','#ff7ad9','#ff4d4d'],SPDL=['×0,5','×1','×2','×3','×4'];
 
-  var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,held=false,pressNow=false,acc=0,last=0,alpha=1,showHb=false,noclip=false;
+  var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,R=null,last=0,alpha=1,showHb=false,noclip=false;
   var pPx=0,pPy=0,parts=[],rings=[],trail=[],wtrail=[],deadT=0,shake=0,pulse=0,sq=1,rot=0,lastBeat=-1,sound=true,ac=null,trailT=0,ceilA=0.3,runT=0;
   var my=[],delConfirm=-1;
   var E={data:null,map:{},tool:'B',cam:0,hover:null,inv:false,tall:true,lv:null,dirty:true,drag:null,lastCell:'',undo:[],redo:[],idx:-1,sel:{},sb:null,clip:[],tab:'deco',cell:55,clearArm:false};
@@ -691,7 +714,7 @@ function step(s,lv,dt,held,press){
   }
   function respawn(){
     s=startState(lv,testing?(E.data&&E.data.start|0):0);
-    pPx=s.px;pPy=s.py;rot=0;sq=1;parts=[];rings=[];trail=[];wtrail=[];shake=0;deadT=0;lastBeat=Math.floor(s.px/(T*2.2))-1;acc=0;held=false;
+    pPx=s.px;pPy=s.py;rot=0;sq=1;parts=[];rings=[];trail=[];wtrail=[];shake=0;deadT=0;lastBeat=Math.floor(s.px/(T*2.2))-1;R=createRunner(lv,s);
   }
   function beginPlay(data,label,id,isTest){
     cur=data;lv=mkLevel(data);lv.noclip=noclip;testing=!!isTest;
@@ -1604,13 +1627,9 @@ function step(s,lv,dt,held,press){
     var dt=Math.min(0.05,(t-last)/1000||0);last=t;runT+=dt;
     if(mode==='play'&&lv){
       if(!s.dead){
-        acc+=dt;
-        var evAll=0,n=0;
-        while(acc>=DT&&!s.dead&&!s.win&&n<30){
-          pPx=s.px;pPy=s.py;
-          step(s,lv,DT,held,pressNow);pressNow=false;acc-=DT;evAll|=s.ev;n++;
-        }
-        alpha=Math.min(1,acc/DT);
+        var rs=runnerAdvance(R,dt),evAll=rs.ev;
+        if(rs.steps){pPx=R.pPx;pPy=R.pPy;}
+        alpha=Math.min(1,R.acc/DT);
         if(evAll&1){sfxJump();if(s.mode==='cube'||s.mode==='robot'){sq=1.2;burst(s.px-10,0,4,120,60,6);}}
         if(evAll&2){sfxPad();rings.push({x:s.px,y:s.py+hsz(s)/2,r:10,l:0.5});}
         if(evAll&4){sfxOrb();rings.push({x:s.px,y:s.py+hsz(s)/2,r:10,l:0.5});}
@@ -1660,14 +1679,15 @@ function step(s,lv,dt,held,press){
   }
 
   /* ---------- Entrées ---------- */
-  function press(){
-    if(mode!=='play')return;
-    held=true;pressNow=true;ctxA();
+  function inputT(e){var ts=(e&&e.timeStamp)||last;return Math.max(R.simT,R.wall+(ts-last)/1000);}
+  function press(e){
+    if(mode!=='play'||!R)return;
+    runnerInput(R,inputT(e),true);ctxA();
   }
-  function release(){held=false;}
+  function release(e){if(mode==='play'&&R)runnerInput(R,inputT(e),false);}
   cv.addEventListener('pointerdown',function(e){
     e.preventDefault();
-    if(mode==='play')press();
+    if(mode==='play')press(e);
     else if(mode==='edit'){try{cv.setPointerCapture(e.pointerId);}catch(err){}edDown(e);}
   });
   cv.addEventListener('pointermove',function(e){if(mode==='edit')edMove(e);});
@@ -1685,7 +1705,7 @@ function step(s,lv,dt,held,press){
     var tg=e.target&&e.target.tagName;
     if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
     var jumpKey=e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW';
-    if(mode==='play'&&jumpKey){e.preventDefault();if(!e.repeat)press();else held=true;return;}
+    if(mode==='play'&&jumpKey){e.preventDefault();if(!e.repeat)press(e);return;}
     if(e.code==='KeyH'&&!e.ctrlKey&&!e.metaKey){toggleHb();return;}
     if(e.code==='KeyN'&&!e.ctrlKey&&!e.metaKey){toggleNc();return;}
     if(e.code==='Escape'){leaveToMenu();return;}
@@ -1719,7 +1739,7 @@ function step(s,lv,dt,held,press){
     }
   });
   window.addEventListener('keyup',function(e){
-    if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')release();
+    if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')release(e);
   });
 
   loadMy();
