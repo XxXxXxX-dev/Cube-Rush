@@ -1,4 +1,4 @@
-var VERSION='1.7.0';
+var VERSION='1.7.1';
 
 /* Valeurs de référence du genre converties : 1 bloc = 30 unités = 60 px, 60 images/s.
    Saut du cube : 11,18 u/image soit 1341 px/s, gravité 0,958 u/image² soit 6899 px/s², hauteur 2,17 blocs. */

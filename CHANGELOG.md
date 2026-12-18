@@ -2,6 +2,10 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
+## [1.7.1] - non publiée
+### Changements
+- Sprites des modes : contours plus épais et cube biseauté pour une meilleure lisibilité (rendu uniquement).
+
 ## [1.7.0] - non publiée
 ### Changements
 - Nouveaux designs pour les 8 modes (Cube, Ship, Ball, UFO, Wave, Robot, Spider, Swing Copter) : reflets, flamme du Ship, engrenage du Ball, lumières de l'UFO, antenne du Robot, quatre yeux et huit pattes du Spider, patins du Swing Copter.

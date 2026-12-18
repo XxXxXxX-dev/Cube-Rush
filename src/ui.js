@@ -480,19 +480,19 @@
 
   /* ---------- Rendu : modes de jeu ---------- */
   function cubeFace(S){
-    var h=S/2,lw=Math.max(2,S/15);
+    var h=S/2,lw=Math.max(3,S/10),q=S*0.36;
     ctx.fillStyle=P1;ctx.fillRect(-h,-h,S,S);
-    ctx.fillStyle=P2;ctx.fillRect(-S*0.34,-S*0.34,S*0.68,S*0.68);
-    ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(-h,-h,S,S*0.12);
-    ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(-h,h-S*0.1,S,S*0.1);
-    ctx.strokeStyle=DK;ctx.lineWidth=lw;ctx.strokeRect(-h+1,-h+1,S-2,S-2);
-    ctx.strokeRect(-S*0.34,-S*0.34,S*0.68,S*0.68);
-    ctx.fillStyle=DK;ctx.fillRect(-S*0.25,-S*0.17,S*0.15,S*0.2);ctx.fillRect(S*0.10,-S*0.17,S*0.15,S*0.2);
-    ctx.fillStyle='#fff';ctx.fillRect(-S*0.22,-S*0.15,S*0.05,S*0.07);ctx.fillRect(S*0.13,-S*0.15,S*0.05,S*0.07);
-    ctx.fillStyle=DK;ctx.fillRect(-S*0.22,S*0.14,S*0.44,S*0.07);
+    ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(-h,-h,S,S*0.14);ctx.fillRect(-h,-h,S*0.14,S);
+    ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(-h,h-S*0.12,S,S*0.12);ctx.fillRect(h-S*0.12,-h,S*0.12,S);
+    ctx.fillStyle=P2;ctx.fillRect(-q,-q,q*2,q*2);
+    ctx.strokeStyle=DK;ctx.lineWidth=lw;ctx.strokeRect(-h+lw/2,-h+lw/2,S-lw,S-lw);
+    ctx.lineWidth=Math.max(2,S/16);ctx.strokeRect(-q,-q,q*2,q*2);
+    ctx.fillStyle=DK;ctx.fillRect(-S*0.26,-S*0.18,S*0.17,S*0.22);ctx.fillRect(S*0.09,-S*0.18,S*0.17,S*0.22);
+    ctx.fillStyle='#fff';ctx.fillRect(-S*0.23,-S*0.16,S*0.06,S*0.08);ctx.fillRect(S*0.12,-S*0.16,S*0.06,S*0.08);
+    ctx.fillStyle=DK;ctx.fillRect(-S*0.22,S*0.13,S*0.44,S*0.08);
   }
   function drawPlayerShape(m,S,gs,rotA,tt,grounded){
-    var hs=S/2,k,lw=Math.max(2,S/16);
+    var hs=S/2,k,lw=Math.max(3,S/11);
     ctx.shadowColor=P1;ctx.shadowBlur=16;ctx.lineJoin='round';ctx.lineCap='round';
     ctx.strokeStyle=DK;ctx.lineWidth=lw;
     if(m==='ship'){
