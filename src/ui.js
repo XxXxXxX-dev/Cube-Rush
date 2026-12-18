@@ -48,8 +48,8 @@
   var PADS=[['y','Standard','#ff9e3d'],['p','Doux','#5eead4'],['r','Puissant','#fb7185'],['b','Inverseur','#818cf8']];
   var ORBC={y:'#ff9e3d',p:'#5eead4',r:'#fb7185',b:'#818cf8',g:'#a3e635',k:'#0b0b14',d:'#22d3ee',e:'#f0abfc'};
   var MODEC={cube:'#4be08a',ship:'#ff7ad9',ball:'#ff9f43',ufo:'#ffd23f',wave:'#27e6ff',robot:'#d0d4ff',spider:'#c06bff',swing:'#ff4d4d'};
-  var MODEN={cube:'Cube',ship:'Ship',ball:'Ball',ufo:'UFO',wave:'Wave',robot:'Robot',spider:'Araignée',swing:'Swing Copter'};
-  var MODEL={cube:'CUB',ship:'SHP',ball:'BAL',ufo:'UFO',wave:'WAV',robot:'ROB',spider:'ARA',swing:'SWG'};
+  var MODEN={cube:'Cube',ship:'Ship',ball:'Ball',ufo:'UFO',wave:'Wave',robot:'Robot',spider:'Spider',swing:'Swing Copter'};
+  var MODEL={cube:'CUB',ship:'SHP',ball:'BAL',ufo:'UFO',wave:'WAV',robot:'ROB',spider:'SPI',swing:'SWG'};
   var SPDC=['#ff9f43','#3fa9ff','#4be08a','#ff7ad9','#ff4d4d'],SPDL=['×0,5','×1','×2','×3','×4'];
 
   var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,R=null,last=0,alpha=1,showHb=false,noclip=false,practice=false,cps=[],lastAuto=0;

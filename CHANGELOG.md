@@ -2,7 +2,11 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
-## [1.6.1] - non publiée
+## [1.6.2] - non publiée
+### Changements
+- Le mode « Araignée » s'appelle maintenant « Spider ».
+
+## [1.6.1]
 ### Corrections
 - Collisions : percuter un bloc de face tue maintenant le joueur ; auparavant le cube (et le Ship, l'UFO, le Swing Copter dans Tempête) remontait sur un bloc posé au sol au lieu de mourir. On n'atterrit (ou ne se cogne au plafond) que si le bord est dans la tolérance de la boîte bleue. Les 7 niveaux restent franchissables.
 - Entraînement : désactivé automatiquement à chaque nouveau niveau ; les points de contrôle sont visibles dans le décor (losange et ligne pointillée, le dernier est en surbrillance).

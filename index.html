@@ -164,10 +164,10 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
 
 <div class="panel" id="panel" hidden></div>
 
-<p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Ship, Wave et Robot se maintiennent ; Ball, UFO, Araignée et Swing Copter se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip, <kbd>P</kbd> l'entraînement (<kbd>C</kbd> pose un point de contrôle, <kbd>Z</kbd> le retire ; aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
+<p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Ship, Wave et Robot se maintiennent ; Ball, UFO, Spider et Swing Copter se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip, <kbd>P</kbd> l'entraînement (<kbd>C</kbd> pose un point de contrôle, <kbd>Z</kbd> le retire ; aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
 
 <script>
-/*CORE-START*/var VERSION='1.6.1';
+/*CORE-START*/var VERSION='1.6.2';
 
 /* Valeurs de référence du genre converties : 1 bloc = 30 unités = 60 px, 60 images/s.
    Saut du cube : 11,18 u/image soit 1341 px/s, gravité 0,958 u/image² soit 6899 px/s², hauteur 2,17 blocs. */
@@ -689,8 +689,8 @@ function validateLevelJson(text){
   var PADS=[['y','Standard','#ff9e3d'],['p','Doux','#5eead4'],['r','Puissant','#fb7185'],['b','Inverseur','#818cf8']];
   var ORBC={y:'#ff9e3d',p:'#5eead4',r:'#fb7185',b:'#818cf8',g:'#a3e635',k:'#0b0b14',d:'#22d3ee',e:'#f0abfc'};
   var MODEC={cube:'#4be08a',ship:'#ff7ad9',ball:'#ff9f43',ufo:'#ffd23f',wave:'#27e6ff',robot:'#d0d4ff',spider:'#c06bff',swing:'#ff4d4d'};
-  var MODEN={cube:'Cube',ship:'Ship',ball:'Ball',ufo:'UFO',wave:'Wave',robot:'Robot',spider:'Araignée',swing:'Swing Copter'};
-  var MODEL={cube:'CUB',ship:'SHP',ball:'BAL',ufo:'UFO',wave:'WAV',robot:'ROB',spider:'ARA',swing:'SWG'};
+  var MODEN={cube:'Cube',ship:'Ship',ball:'Ball',ufo:'UFO',wave:'Wave',robot:'Robot',spider:'Spider',swing:'Swing Copter'};
+  var MODEL={cube:'CUB',ship:'SHP',ball:'BAL',ufo:'UFO',wave:'WAV',robot:'ROB',spider:'SPI',swing:'SWG'};
   var SPDC=['#ff9f43','#3fa9ff','#4be08a','#ff7ad9','#ff4d4d'],SPDL=['×0,5','×1','×2','×3','×4'];
 
   var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,R=null,last=0,alpha=1,showHb=false,noclip=false,practice=false,cps=[],lastAuto=0;
