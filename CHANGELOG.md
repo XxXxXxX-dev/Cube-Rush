@@ -2,6 +2,13 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
+## [1.8.0] - non publiée
+### Ajouts
+- 3 formes au choix pour chacun des 8 modes (Options → Forme), 24 designs en tout.
+- 8 nouvelles couleurs de héros à débloquer avec des succès (Lave, Abysse, Orage, Forêt, Bonbon, Menthe, Obsidienne, Platine).
+### Changements
+- Nouveaux designs par défaut pour Spider (corps cube, pattes anguleuses, crocs) et Swing Copter (ailes à réaction qui battent).
+
 ## [1.7.1] - non publiée
 ### Changements
 - Sprites des modes : contours plus épais et cube biseauté pour une meilleure lisibilité (rendu uniquement).
