@@ -2,6 +2,11 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
+## [1.7.0] - non publiée
+### Changements
+- Nouveaux designs pour les 8 modes (Cube, Ship, Ball, UFO, Wave, Robot, Spider, Swing Copter) : reflets, flamme du Ship, engrenage du Ball, lumières de l'UFO, antenne du Robot, quatre yeux et huit pattes du Spider, patins du Swing Copter.
+- Rendu uniquement : hitboxes et physique inchangées.
+
 ## [1.6.2] - non publiée
 ### Changements
 - Le mode « Araignée » s'appelle maintenant « Spider ».
