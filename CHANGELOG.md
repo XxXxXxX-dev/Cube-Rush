@@ -2,7 +2,18 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
-## [1.6.0] - non publiée
+## [1.6.1] - non publiée
+### Corrections
+- Collisions : percuter un bloc de face tue maintenant le joueur ; auparavant le cube (et le Ship, l'UFO, le Swing Copter dans Tempête) remontait sur un bloc posé au sol au lieu de mourir. On n'atterrit (ou ne se cogne au plafond) que si le bord est dans la tolérance de la boîte bleue. Les 7 niveaux restent franchissables.
+- Entraînement : désactivé automatiquement à chaque nouveau niveau ; les points de contrôle sont visibles dans le décor (losange et ligne pointillée, le dernier est en surbrillance).
+- Statistiques et succès : migration des records déjà enregistrés (100 % = niveau terminé), compteur de tentatives, un succès par niveau et « Opiniâtre » ; une notification résume les succès débloqués d'un coup.
+### Changements
+- Modes renommés : Cube, Ship, Ball, UFO, Wave, Robot, Araignée, Swing Copter (à la demande de l'utilisateur).
+- Tests : 5 tests de régression (bloc 1×1, mur bas en Ship, UFO et Swing Copter).
+### Problèmes connus
+- Les anciens totaux de sauts, d'échecs et de temps de jeu ne peuvent pas être reconstitués : seuls les niveaux terminés le sont. Les records sont propres à chaque adresse (GitHub Pages et claude.ai ont des données séparées).
+
+## [1.6.0]
 ### Nouveautés
 - Options : volumes musique et effets séparés, réduction des flashs et tremblements, contraste élevé, limite d'images par seconde (30 / 60), touche de saut supplémentaire au choix, 6 palettes de couleurs pour le héros ; tout est mémorisé.
 - Manette : un bouton (A, B, X ou Y) fait sauter, avec horodatage des appuis.

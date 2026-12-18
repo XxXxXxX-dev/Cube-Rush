@@ -279,8 +279,9 @@ function step(s,lv,dt,held,press){
         var bBot=py+tol,bTop=bBot+bb;
         if(px+bb/2>bx0&&px-bb/2<bx1&&bBot<top&&bTop>bot){if(!NC){dead=true;break;}}
         var dT=top-py,dB=py+h-bot;
-        if(dT<=dB&&vy<=0){py=top;vy=0;floorC=true;}
-        else if(dB<dT&&vy>=0){py=bot-h;vy=0;ceilC=true;}
+        /* On n'atterrit (ou ne se cogne au plafond) que si le bord est dans la tolérance ; sinon c'est un choc de face, mortel dès que la boîte bleue touche. */
+        if(dT<=dB&&dT<=tol&&vy<=0){py=top;vy=0;floorC=true;}
+        else if(dB<dT&&dB<=tol&&vy>=0){py=bot-h;vy=0;ceilC=true;}
       }
     }
   }

@@ -6,7 +6,7 @@ Un jeu de plateforme à défilement automatique en une seule page HTML (canvas, 
 ## Contenu
 
 - 6 niveaux (Néon, Pulse, Vertige, Zénith, et les dynamiques Orage et Tempête qui enchaînent modes, vitesses et tailles) et un Laboratoire qui fait défiler les 8 modes.
-- 8 modes : Saut, Vol, Bascule, Impulsion, Zigzag, Saut chargé, Téléportation, Dérive.
+- 8 modes : Cube, Ship, Ball, UFO, Wave, Robot, Araignée, Swing Copter.
 - Orbes (jaune, rose, rouge, bleue, verte, noire, dash, dash 45°), pads, portails de gravité, de vitesse, de taille et de mode.
 - Éditeur de niveaux : palette avec aperçus, sélection, copier-coller, annuler/rétablir, mini-carte, test immédiat.
 - Sauvegarde locale des niveaux et partage par code (`Code` puis `Importer un code`).

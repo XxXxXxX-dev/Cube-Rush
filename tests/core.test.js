@@ -106,3 +106,19 @@ test('JSON de niveau : refuse les contenus invalides',function(){
   bad(function(d){d.objects=new Array(20001).fill(['B',1,0]);});
   bad(function(d){d.objects=[['B',1,0,'alert(1)']];});
 });
+
+test('un bloc 1x1 pris de face tue le cube, avec ou sans saut trop tôt',function(){
+  assert.ok(sim([['B',12,0]],10.39,2400).s.dead,'sans saut');
+  assert.ok(sim([['B',12,0]],10.39,2400,function(i){return i<2;}).s.dead,'saut trop tôt');
+});
+test('on peut toujours sauter sur un bloc 1x1 et rester dessus',function(){
+  // le saut part à 4 blocs du bloc : on retombe dessus (4 blocs de vol au 1x)
+  var r=sim([['B',14,0]],10.39,2400,function(i){return i>=234&&i<236;});
+  assert.ok(!r.s.dead,'mort sur le bloc, x='+r.s.px);
+});
+['ship','ufo','swing'].forEach(function(m){
+  test('mode '+m+' : percuter un mur posé au sol tue',function(){
+    var r=sim([['T',2,0,'mode',m,1],['B',14,0],['B',15,0],['B',16,0]],10.39,2400);
+    assert.ok(r.s.dead,'vivant');
+  });
+});

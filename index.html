@@ -164,10 +164,10 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
 
 <div class="panel" id="panel" hidden></div>
 
-<p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Vol, zigzag et saut chargé se maintiennent ; bascule, dérive et téléportation se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip, <kbd>P</kbd> l'entraînement (<kbd>C</kbd> pose un point de contrôle, <kbd>Z</kbd> le retire ; aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
+<p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Ship, Wave et Robot se maintiennent ; Ball, UFO, Araignée et Swing Copter se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip, <kbd>P</kbd> l'entraînement (<kbd>C</kbd> pose un point de contrôle, <kbd>Z</kbd> le retire ; aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
 
 <script>
-/*CORE-START*/var VERSION='1.6.0';
+/*CORE-START*/var VERSION='1.6.1';
 
 /* Valeurs de référence du genre converties : 1 bloc = 30 unités = 60 px, 60 images/s.
    Saut du cube : 11,18 u/image soit 1341 px/s, gravité 0,958 u/image² soit 6899 px/s², hauteur 2,17 blocs. */
@@ -462,8 +462,9 @@ function step(s,lv,dt,held,press){
         var bBot=py+tol,bTop=bBot+bb;
         if(px+bb/2>bx0&&px-bb/2<bx1&&bBot<top&&bTop>bot){if(!NC){dead=true;break;}}
         var dT=top-py,dB=py+h-bot;
-        if(dT<=dB&&vy<=0){py=top;vy=0;floorC=true;}
-        else if(dB<dT&&vy>=0){py=bot-h;vy=0;ceilC=true;}
+        /* On n'atterrit (ou ne se cogne au plafond) que si le bord est dans la tolérance ; sinon c'est un choc de face, mortel dès que la boîte bleue touche. */
+        if(dT<=dB&&dT<=tol&&vy<=0){py=top;vy=0;floorC=true;}
+        else if(dB<dT&&dB<=tol&&vy>=0){py=bot-h;vy=0;ceilC=true;}
       }
     }
   }
@@ -674,19 +675,22 @@ function validateLevelJson(text){
     ['practice','Entraîné','Utilise le mode entraînement.',function(){return STATS.practiceUsed;}],
     ['hour','Accro','Joue pendant une heure.',function(){return STATS.playMs>=3600000;}]
   ];
+  /* Succès par niveau */
+  LEVELS.forEach(function(d){ACH.push(['lv-'+d.id,d.name,'Termine '+d.name+'.',function(){return !!STATS.done[d.id];}]);});
+  ACH.push(['att','Opiniâtre','Fais 500 tentatives.',function(){return STATS.attempts>=500;}]);
   var toastT=0;
   function toast(txt){var el=document.getElementById('toast');if(!el)return;el.textContent=txt;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('on');},2600);}
   function checkAch(){
-    var got=false;ACH.forEach(function(a){if(!STATS.ach[a[0]]&&a[3]()){STATS.ach[a[0]]=1;got=true;toast('Succès : '+a[1]);}});
-    if(got)saveStats();
+    var n=0,last='';ACH.forEach(function(a){if(!STATS.ach[a[0]]&&a[3]()){STATS.ach[a[0]]=1;n++;last=a[1];}});
+    if(n){saveStats();toast(n>1?n+' succès débloqués':'Succès : '+last);}
   }
   function fmtTime(ms){var m=Math.floor(ms/60000);return Math.floor(m/60)+' h '+(m%60)+' min';}
   var ORBS=[['y','Saut','#ff9e3d'],['p','Léger','#5eead4'],['r','Fort','#fb7185'],['b','Inverseur','#818cf8'],['g','Saut inversé','#a3e635'],['k','Plongeon','#94a3b8'],['d','Élan','#22d3ee'],['e','Élan diagonal','#f0abfc']];
   var PADS=[['y','Standard','#ff9e3d'],['p','Doux','#5eead4'],['r','Puissant','#fb7185'],['b','Inverseur','#818cf8']];
   var ORBC={y:'#ff9e3d',p:'#5eead4',r:'#fb7185',b:'#818cf8',g:'#a3e635',k:'#0b0b14',d:'#22d3ee',e:'#f0abfc'};
   var MODEC={cube:'#4be08a',ship:'#ff7ad9',ball:'#ff9f43',ufo:'#ffd23f',wave:'#27e6ff',robot:'#d0d4ff',spider:'#c06bff',swing:'#ff4d4d'};
-  var MODEN={cube:'Saut',ship:'Vol',ball:'Bascule',ufo:'Impulsion',wave:'Zigzag',robot:'Saut chargé',spider:'Téléportation',swing:'Dérive'};
-  var MODEL={cube:'SAU',ship:'VOL',ball:'BAS',ufo:'IMP',wave:'ZIG',robot:'CHA',spider:'TEL',swing:'DER'};
+  var MODEN={cube:'Cube',ship:'Ship',ball:'Ball',ufo:'UFO',wave:'Wave',robot:'Robot',spider:'Araignée',swing:'Swing Copter'};
+  var MODEL={cube:'CUB',ship:'SHP',ball:'BAL',ufo:'UFO',wave:'WAV',robot:'ROB',spider:'ARA',swing:'SWG'};
   var SPDC=['#ff9f43','#3fa9ff','#4be08a','#ff7ad9','#ff4d4d'],SPDL=['×0,5','×1','×2','×3','×4'];
 
   var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,R=null,last=0,alpha=1,showHb=false,noclip=false,practice=false,cps=[],lastAuto=0;
@@ -831,8 +835,8 @@ function validateLevelJson(text){
     if(practice&&cps.length){var cp=cps[cps.length-1];restoreRunner(R,cp);lastBeat=cp.beat;pPx=s.px;pPy=s.py;lastAuto=R.simT;}
   }
   function beginPlay(data,label,id,isTest){
-    cur=data;lv=mkLevel(data);lv.noclip=noclip;testing=!!isTest;cps=[];lastAuto=0;
-    best=id?bestOf(id):0;attempts=1;cur.bid=id;
+    cur=data;lv=mkLevel(data);lv.noclip=noclip;testing=!!isTest;practice=false;prBtn.setAttribute('aria-pressed','false');cps=[];lastAuto=0;
+    best=id?bestOf(id):0;attempts=1;if(!isTest)STATS.attempts++;cur.bid=id;
     elName.textContent=label;
     hideEditor();respawn();ov.hidden=true;mode='play';
     menuBtn.textContent=isTest?'Éditeur':'Niveaux';
@@ -906,10 +910,16 @@ function validateLevelJson(text){
     ov.innerHTML=h;ov.hidden=false;
   }
   function showStats(){
-    var h='<h1>Statistiques</h1><p>Niveaux terminés : '+Object.keys(STATS.done).length+' · Victoires : '+STATS.wins+' · Échecs : '+STATS.deaths+' · Sauts : '+STATS.jumps+' · Temps de jeu : '+fmtTime(STATS.playMs)+'</p><h2>Succès</h2><div class="mine">';
+    var h='<h1>Statistiques</h1><p>Niveaux du jeu terminés : '+LEVELS.filter(function(d){return STATS.done[d.id];}).length+' / '+LEVELS.length+' · Tentatives : '+STATS.attempts+' · Victoires : '+STATS.wins+' · Échecs : '+STATS.deaths+' · Sauts : '+STATS.jumps+' · Temps de jeu : '+fmtTime(STATS.playMs)+'</p><h2>Succès</h2><div class="mine">';
     ACH.forEach(function(a){var on=!!STATS.ach[a[0]];h+='<div class="ach'+(on?'':' off')+'"><span>'+(on?'★':'☆')+'</span><span><b>'+esc(a[1])+'</b>'+esc(a[2])+'</span></div>';});
     h+='</div><div class="row"><button type="button" data-act="menu">Retour</button></div>';
     ov.innerHTML=h;ov.hidden=false;
+  }
+  /* Reprend les records déjà enregistrés (100 % = niveau terminé) pour que statistiques et succès reflètent la progression réelle. */
+  function migrateStats(){
+    LEVELS.forEach(function(d){if(bestOf(d.id)>=100)STATS.done[d.id]=1;});
+    var n=Object.keys(STATS.done).length;if(STATS.wins<n)STATS.wins=n;
+    saveStats();checkAch();
   }
   function applyOpts(){stage.classList.toggle('hc',!!OPT.contrast);}
   function showWin(){
@@ -1291,6 +1301,16 @@ function validateLevelJson(text){
     ctx.save();ctx.translate(PXS,GY);ctx.scale(ZS,ZS);ctx.translate(-ipx,0);
     var c0=Math.floor((ipx-PXS/ZS)/T)-1,c1=Math.floor((ipx+(W-PXS)/ZS)/T)+1;
     drawWorld(lv,hue,c0,c1,s.used,tt,ceilA);
+    if(practice){
+      for(var ci=0;ci<cps.length;ci++){
+        var cx=cps[ci].s.px,cy=-(cps[ci].s.py+30),lastCp=ci===cps.length-1;
+        ctx.save();ctx.globalAlpha=lastCp?1:0.4;ctx.strokeStyle='#5eead4';ctx.fillStyle='#5eead4';ctx.lineWidth=3;ctx.setLineDash([12,10]);
+        ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,-lv.cpx);ctx.stroke();ctx.setLineDash([]);
+        ctx.beginPath();ctx.moveTo(cx,cy-24);ctx.lineTo(cx+18,cy);ctx.lineTo(cx,cy+24);ctx.lineTo(cx-18,cy);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#04121a';ctx.beginPath();ctx.moveTo(cx,cy-10);ctx.lineTo(cx+8,cy);ctx.lineTo(cx,cy+10);ctx.lineTo(cx-8,cy);ctx.closePath();ctx.fill();
+        ctx.restore();
+      }
+    }
     var fx=lv.end*T;
     ctx.fillStyle=hsl(hue,95,72,0.95);ctx.shadowColor=hsl(hue,95,62);ctx.shadowBlur=26;ctx.fillRect(fx,-lv.cpx,7,lv.cpx);ctx.shadowBlur=0;
     var i;
@@ -1827,7 +1847,7 @@ function validateLevelJson(text){
         hud();
       }else{
         deadT-=dt;
-        if(deadT<=0){attempts++;respawn();hud();}
+        if(deadT<=0){attempts++;if(!noclip)STATS.attempts++;respawn();hud();}
       }
     }
     sq+=(1-sq)*Math.min(1,dt*14);
@@ -1927,6 +1947,7 @@ function validateLevelJson(text){
 
   applyOpts();
   loadMy();
+  migrateStats();
   showMenu();
   requestAnimationFrame(frame);
 })();
