@@ -9,6 +9,8 @@ Un jeu de plateforme à défilement automatique en une seule page HTML (canvas, 
 - 8 modes : Cube, Ship, Ball, UFO, Wave, Robot, Spider, Swing Copter.
 - Orbes (jaune, rose, rouge, bleue, verte, noire, dash, dash 45°), pads, portails de gravité, de vitesse, de taille et de mode.
 - Éditeur de niveaux : palette avec aperçus, sélection, copier-coller, annuler/rétablir, mini-carte, test immédiat.
+- 3 pièces secrètes par niveau, un défi du jour (niveau différent chaque jour), 3 formes par mode et des couleurs à débloquer avec les succès.
+- Installable comme application et jouable hors ligne depuis la page GitHub Pages (menu du navigateur → Installer / Ajouter à l'écran d'accueil).
 - Sauvegarde locale des niveaux et partage par code (`Code` puis `Importer un code`).
 
 ## Commandes

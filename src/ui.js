@@ -6,10 +6,10 @@
   var P1='#6bff3a',P2='#27e6ff',DK='#04121a';
   /* ---------- Options, statistiques, succès (sauvegardés dans ce navigateur) ---------- */
   var SKINS=[['Néon','#6bff3a','#27e6ff'],['Braise','#ff9e3d','#fb7185'],['Glace','#a5f3fc','#818cf8'],['Orchidée','#f0abfc','#5eead4'],['Or','#fde047','#f97316'],['Ombre','#cbd5e1','#64748b'],
-    ['Lave','#ff4d4d','#ffd23f','three'],['Abysse','#22d3ee','#1d4ed8','all'],['Orage','#a78bfa','#facc15','storm'],['Forêt','#4ade80','#166534','deaths'],['Bonbon','#f472b6','#fef08a','jumps'],['Menthe','#99f6e4','#34d399','practice'],['Obsidienne','#334155','#f43f5e','hour'],['Platine','#f8fafc','#38bdf8','att']];
+    ['Lave','#ff4d4d','#ffd23f','three'],['Abysse','#22d3ee','#1d4ed8','all'],['Orage','#a78bfa','#facc15','storm'],['Forêt','#4ade80','#166534','deaths'],['Bonbon','#f472b6','#fef08a','jumps'],['Menthe','#99f6e4','#34d399','practice'],['Obsidienne','#334155','#f43f5e','hour'],['Platine','#f8fafc','#38bdf8','att'],['Soleil','#fde047','#fef3c7','coin9'],['Spectre','#e2e8f0','#a855f7','coinall'],['Quotidien','#fb923c','#38bdf8','daily3']];
   function skinOk(i){var k=SKINS[i];return !!k&&(!k[3]||!!STATS.ach[k[3]]);}
   var OPT={music:0.8,sfx:0.8,reduceFx:false,contrast:false,fps:0,key:'',skin:0,form:{}};
-  var STATS={attempts:0,deaths:0,wins:0,jumps:0,playMs:0,done:{},ach:{},practiceUsed:false};
+  var STATS={attempts:0,deaths:0,wins:0,jumps:0,playMs:0,done:{},ach:{},practiceUsed:false,coins:{},daily:0,dailyDone:{}};
   function lsGetS(k){try{return localStorage.getItem(k);}catch(e){return null;}}
   function lsSetS(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
   function clampN(v,a,b,d){v=Number(v);return v>=a&&v<=b?v:d;}
@@ -21,7 +21,7 @@
       if(o.form&&typeof o.form==='object')['cube','ship','ball','ufo','wave','robot','spider','swing'].forEach(function(m){OPT.form[m]=clampN(o.form[m],0,2,0)|0;});
       var st=JSON.parse(lsGetS('cuberush4-stats')||'{}');
       ['attempts','deaths','wins','jumps','playMs'].forEach(function(k){STATS[k]=clampN(st[k],0,1e12,0);});
-      STATS.done=st.done&&typeof st.done==='object'?st.done:{};STATS.ach=st.ach&&typeof st.ach==='object'?st.ach:{};STATS.practiceUsed=!!st.practiceUsed;
+      STATS.done=st.done&&typeof st.done==='object'?st.done:{};STATS.ach=st.ach&&typeof st.ach==='object'?st.ach:{};STATS.practiceUsed=!!st.practiceUsed;STATS.coins=st.coins&&typeof st.coins==='object'?st.coins:{};STATS.daily=clampN(st.daily,0,1e6,0);STATS.dailyDone=st.dailyDone&&typeof st.dailyDone==='object'?st.dailyDone:{};
     }catch(e){}
     if(!skinOk(OPT.skin))OPT.skin=0;
     P1=SKINS[OPT.skin][1];P2=SKINS[OPT.skin][2];
@@ -42,6 +42,14 @@
   /* Succès par niveau */
   LEVELS.forEach(function(d){ACH.push(['lv-'+d.id,d.name,'Termine '+d.name+'.',function(){return !!STATS.done[d.id];}]);});
   ACH.push(['att','Opiniâtre','Fais 500 tentatives.',function(){return STATS.attempts>=500;}]);
+  function pop(n){var c=0;n=n|0;while(n){c+=n&1;n>>=1;}return c;}
+  function coinTotal(){var n=0;LEVELS.forEach(function(d){if(!d.demo)n+=pop(STATS.coins[d.id]);});return n;}
+  var COIN_MAX=LEVELS.filter(function(d){return !d.demo&&COINS[d.id];}).length*3;
+  ACH.push(['coin1','Chasseur','Récupère 3 pièces secrètes.',function(){return coinTotal()>=3;}]);
+  ACH.push(['coin9','Collectionneur','Récupère 9 pièces secrètes.',function(){return coinTotal()>=9;}]);
+  ACH.push(['coinall','Chasseur de trésors','Récupère les '+COIN_MAX+' pièces secrètes.',function(){return coinTotal()>=COIN_MAX;}]);
+  ACH.push(['daily1','Rendez-vous','Termine un défi du jour.',function(){return STATS.daily>=1;}]);
+  ACH.push(['daily3','Régulier','Termine 3 défis du jour.',function(){return STATS.daily>=3;}]);
   var toastT=0;
   function toast(txt){var el=document.getElementById('toast');if(!el)return;el.textContent=txt;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('on');},2600);}
   function checkAch(){
@@ -142,6 +150,7 @@
   }
   function sfxJump(){tone(430,0.1,'square',0.035,780);}
   function sfxPad(){tone(480,0.25,'triangle',0.06,1500);}
+  function sfxCoin(){tone(880,0.09,'square',0.05,1320);setTimeout(function(){tone(1320,0.14,'square',0.05,1760);},90);}
   function sfxOrb(){tone(700,0.18,'sine',0.07,1400);}
   function sfxPortal(){tone(300,0.3,'sawtooth',0.04,900);}
   function sfxDie(){tone(240,0.4,'sawtooth',0.06,40);}
@@ -210,6 +219,16 @@
     var d=LEVELS[i],data=genLevel(d);
     beginPlay(data,d.name+' · '+d.diff,d.id,false);cur.srcKind='b';cur.srcIdx=i;
   }
+  function dailyInfo(){
+    var d=new Date(),key=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    var day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+    var seed=DAILY_SEEDS[day%DAILY_SEEDS.length];
+    return {id:'daily-'+key,key:key,def:dailyDef(seed)};
+  }
+  function playDaily(){
+    var di=dailyInfo(),data=genLevel(di.def);
+    beginPlay(data,'Défi du jour · '+di.key,di.id,false);cur.srcKind='d';cur.srcIdx=0;
+  }
   function playMy(i){
     var m=my[i];if(!m)return;
     var data=myToData(m);
@@ -230,9 +249,9 @@
   function showMenu(){
     mode='menu';testing=false;hideEditor();menuBtn.textContent='Niveaux';elName.textContent='';
     loadMy();
-    var h='<h1>Cube <b>Rush</b></h1><p>Joue les niveaux du jeu ou crée les tiens avec l\'éditeur.</p><h2>Niveaux du jeu</h2><div class="cards">';
+    var h='<h1>Cube <b>Rush</b></h1><p>Joue les niveaux du jeu ou crée les tiens avec l\'éditeur.</p><h2>Niveaux du jeu</h2><div class="cards"><button class="card" type="button" data-act="daily"><span class="dot d2"></span><strong>Défi du jour</strong><em class="t2">'+dailyInfo().key+'</em><small>niveau différent chaque jour · meilleur '+bestOf(dailyInfo().id)+' %</small></button>';
     LEVELS.forEach(function(d,i){
-      h+='<button class="card" type="button" data-act="pb" data-i="'+i+'"><span class="dot d'+d.lvl+'"></span><strong>'+(i+1)+'. '+esc(d.name)+'</strong><em class="t'+d.lvl+'">'+d.diff+'</em><small>'+Math.round((d.len||(d.len=genLevel(d).end))/d.speed)+' s · meilleur '+bestOf(d.id)+' %</small></button>';
+      h+='<button class="card" type="button" data-act="pb" data-i="'+i+'"><span class="dot d'+d.lvl+'"></span><strong>'+(i+1)+'. '+esc(d.name)+'</strong><em class="t'+d.lvl+'">'+d.diff+'</em><small>'+Math.round((d.len||(d.len=genLevel(d).end))/d.speed)+' s · meilleur '+bestOf(d.id)+' %'+(COINS[d.id]?' · ● '+pop(STATS.coins[d.id])+'/3':'')+'</small></button>';
     });
     loadOff();
     allOff().forEach(function(d,i){
@@ -275,7 +294,7 @@
     ov.innerHTML=h;ov.hidden=false;
   }
   function showStats(){
-    var h='<h1>Statistiques</h1><p>Niveaux du jeu terminés : '+LEVELS.filter(function(d){return STATS.done[d.id];}).length+' / '+LEVELS.length+' · Tentatives : '+STATS.attempts+' · Victoires : '+STATS.wins+' · Échecs : '+STATS.deaths+' · Sauts : '+STATS.jumps+' · Temps de jeu : '+fmtTime(STATS.playMs)+'</p><h2>Succès</h2><div class="mine">';
+    var h='<h1>Statistiques</h1><p>Niveaux du jeu terminés : '+LEVELS.filter(function(d){return STATS.done[d.id];}).length+' / '+LEVELS.length+' · Tentatives : '+STATS.attempts+' · Victoires : '+STATS.wins+' · Échecs : '+STATS.deaths+' · Sauts : '+STATS.jumps+' · Pièces secrètes : '+coinTotal()+' / '+COIN_MAX+' · Défis du jour : '+STATS.daily+' · Temps de jeu : '+fmtTime(STATS.playMs)+'</p><h2>Succès</h2><div class="mine">';
     ACH.forEach(function(a){var on=!!STATS.ach[a[0]];h+='<div class="ach'+(on?'':' off')+'"><span>'+(on?'★':'☆')+'</span><span><b>'+esc(a[1])+'</b>'+esc(a[2])+'</span></div>';});
     h+='</div><div class="row"><button type="button" data-act="menu">Retour</button></div>';
     ov.innerHTML=h;ov.hidden=false;
@@ -290,7 +309,7 @@
   function showWin(){
     mode='win';
     var next=!testing&&cur&&cur.srcKind==='b'&&cur.srcIdx<LEVELS.length-1;
-    ov.innerHTML='<h1>Niveau <b>terminé</b></h1><p>'+esc(elName.textContent)+' réussi en '+attempts+' tentative'+(attempts>1?'s':'')+'.</p>'+
+    ov.innerHTML='<h1>Niveau <b>terminé</b></h1><p>'+esc(elName.textContent)+' réussi en '+attempts+' tentative'+(attempts>1?'s':'')+'.'+(lv&&lv.coins&&lv.coins.length?' Pièces : '+pop(s.cg)+' / '+lv.coins.length+'.':'')+'</p>'+
       '<div class="row"><button type="button" data-act="again">Rejouer</button>'+(next?'<button type="button" data-act="next">Niveau suivant</button>':'')+
       (testing?'<button type="button" class="alt" data-act="ed">Retour à l\'éditeur</button>':'<button type="button" class="alt" data-act="menu">Menu</button>')+'</div>';
     ov.hidden=false;
@@ -350,6 +369,7 @@
     e.stopPropagation();
     var a=t.dataset.act,i=parseInt(t.dataset.i,10);
     if(a==='pb')playBuiltin(i);
+    else if(a==='daily')playDaily();
     else if(a==='po')playOff(i);
     else if(a==='og')showAddOff(i);
     else if(a==='ogok'){
@@ -396,7 +416,7 @@
     }
     else if(a==='copy')copyText(document.getElementById('codeBox').value);
     else if(a==='close'){if(mode==='edit')ov.hidden=true;else showMenu();}
-    else if(a==='again'){if(testing)beginPlay(cur,elName.textContent,null,true);else if(cur.srcKind==='b')playBuiltin(cur.srcIdx);else if(cur.srcKind==='o')playOff(cur.srcIdx);else playMy(cur.srcIdx);}
+    else if(a==='again'){if(testing)beginPlay(cur,elName.textContent,null,true);else if(cur.srcKind==='b')playBuiltin(cur.srcIdx);else if(cur.srcKind==='d')playDaily();else if(cur.srcKind==='o')playOff(cur.srcIdx);else playMy(cur.srcIdx);}
     else if(a==='next')playBuiltin(cur.srcIdx+1);
     else if(a==='menu')showMenu();
     else if(a==='ed')backToEditor();
@@ -414,7 +434,7 @@
   }
   function onWin(){
     if(!testing&&!noclip&&!practice&&cur.bid){best=100;saveBest(cur.bid,100);}
-    if(!testing&&!noclip&&!practice&&cur.bid){STATS.wins++;STATS.done[cur.bid]=1;saveStats();checkAch();}
+    if(!testing&&!noclip&&!practice&&cur.bid){STATS.wins++;STATS.done[cur.bid]=1;STATS.coins[cur.bid]=(STATS.coins[cur.bid]|0)|(s.cg|0);if(cur.srcKind==='d'&&!STATS.dailyDone[cur.bid]){STATS.dailyDone[cur.bid]=1;STATS.daily++;}saveStats();checkAch();}
     sfxWin();burst(s.px,s.py+hsz(s)/2,40,520,200,10);showWin();
   }
 
@@ -745,6 +765,17 @@
       var o=L.orbs[i];if(o.x<c0-1||o.x>c1+1)continue;
       var us=used&&used.indexOf(o.id)>=0;
       pOrb((o.x+0.5)*T,-(o.y+0.5)*T,o.k,1+Math.sin(tt*5+o.x)*0.08,us?0.3:1,tt);
+    }
+    if(L.coins&&used){
+      for(i=0;i<L.coins.length;i++){
+        var cn=L.coins[i];if(cn.x<c0*T-T||cn.x>(c1+2)*T)continue;
+        if(s.cg&(1<<i))continue;
+        var own=cur&&cur.bid&&((STATS.coins[cur.bid]|0)&(1<<i)),sx=Math.abs(Math.cos(tt*3+i))*0.7+0.3,cyy=-cn.y+Math.sin(tt*4+i)*4;
+        ctx.save();ctx.translate(cn.x,cyy);ctx.scale(sx,1);ctx.globalAlpha=own?0.4:1;
+        ctx.shadowColor='#ffd23f';ctx.shadowBlur=14;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(0,0,19,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+        ctx.strokeStyle='#8a5a00';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.restore();
+      }
     }
     for(i=0;i<L.portals.length;i++){
       var p=L.portals[i];if(p.x<c0-1||p.x>c1+1)continue;
@@ -1333,6 +1364,7 @@
         if(practice&&!s.dead&&!s.win&&s.grounded&&R.simT-lastAuto>=3){lastAuto=R.simT;addCheckpoint();}
         if(evAll&1){STATS.jumps++;if(STATS.jumps%25===0){saveStats();checkAch();}sfxJump();if(s.mode==='cube'||s.mode==='robot'){sq=1.2;burst(s.px-10,0,4,120,60,6);}}
         if(evAll&2){sfxPad();rings.push({x:s.px,y:s.py+hsz(s)/2,r:10,l:0.5});}
+        if(evAll&256){sfxCoin();rings.push({x:s.px,y:s.py+hsz(s)/2,r:10,l:0.6});}
         if(evAll&4){sfxOrb();rings.push({x:s.px,y:s.py+hsz(s)/2,r:10,l:0.5});}
         if(evAll&8){sq=1-0.24*Math.min(1,s.imp/1500);burst(s.px-10,s.gs>0?0:lv.cpx,6,160,40*s.gs,7);}
         if(evAll&(16|32|64|128)){sfxPortal();rings.push({x:s.px,y:s.py+hsz(s)/2,r:14,l:0.55});if(evAll&128)wtrail=[];}
@@ -1450,7 +1482,7 @@
       if(n>=1&&n<=LEVELS.length)playBuiltin(n-1);
     }else if(mode==='win'&&e.code==='Enter'){
       if(testing)beginPlay(cur,elName.textContent,null,true);
-      else if(cur.srcKind==='b')playBuiltin(cur.srcIdx);else if(cur.srcKind==='o')playOff(cur.srcIdx);else playMy(cur.srcIdx);
+      else if(cur.srcKind==='b')playBuiltin(cur.srcIdx);else if(cur.srcKind==='d')playDaily();else if(cur.srcKind==='o')playOff(cur.srcIdx);else playMy(cur.srcIdx);
     }
   });
   window.addEventListener('keyup',function(e){
@@ -1463,3 +1495,5 @@
   showMenu();
   requestAnimationFrame(frame);
 })();
+/* Installation en application et jeu hors ligne (uniquement quand la page est servie en http/https, p. ex. GitHub Pages). */
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/claude\.(ai|site)/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}

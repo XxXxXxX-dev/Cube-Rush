@@ -125,7 +125,8 @@ function dynLevel(def){
   return {name:def.name,hue:def.hue,span:def.span,speed:def.speed,mode:'cube',objs:objs,end:x+2,start:0,h:8,def:def};
 }
 
-function genLevel(def){
+function genLevel(def){var d=genLevel0(def);d.coins=(typeof COINS!=='undefined'&&COINS[def.id])||[];return d;}
+function genLevel0(def){
   if(def.dyn)return dynLevel(def);
   if(def.demo)return demoLevel(def);
   var r=rng32(def.seed),objs=[],chunks=[],c=mkAdder(objs),x=def.intro,pool=def.pool;
@@ -168,6 +169,7 @@ function mkLevel(data){
   }
   lv.portals.sort(function(a,b){return a.x-b.x;});
   lv.end=data.end>0?data.end:Math.max(40,mx+12);
+  lv.coins=(data.coins||[]).map(function(c){return {x:c[0],y:c[1]};});
   return lv;
 }
 
@@ -182,7 +184,7 @@ function bsz(s){return s.mode==='wave'?6:(s.mini?20:18);}
 
 function newState(lv){
   var d=(lv&&lv.data)||{};
-  return {px:0,py:0,vy:0,gs:1,mode:(MODES.indexOf(d.mode)>=0?d.mode:'cube'),mini:0,spd:nearSpeed(d.speed||BASE_V),grounded:true,coy:0,buf:0,padCool:0,used:[],dead:0,win:0,ev:0,imp:0,dash:0,dang:0,rj:0};
+  return {px:0,py:0,vy:0,gs:1,mode:(MODES.indexOf(d.mode)>=0?d.mode:'cube'),mini:0,spd:nearSpeed(d.speed||BASE_V),grounded:true,coy:0,buf:0,padCool:0,used:[],dead:0,win:0,ev:0,imp:0,dash:0,dang:0,rj:0,cg:0};
 }
 /* Changement de taille de hitbox (taille ou mode) : on garde le côté posé (sol ou plafond), sinon on centre, puis on rentre dans le niveau pour ne jamais mourir sans raison. */
 function resizeBox(s,lv,h0){
@@ -228,7 +230,7 @@ function spiderSurface(lv,s,h,cL,cR){
   return best;
 }
 
-/* ev : 1 saut/action, 2 pad, 4 orbe, 8 atterrissage, 16 gravité, 32 vitesse, 64 taille, 128 mode */
+/* ev : 256 pièce, 1 saut/action, 2 pad, 4 orbe, 8 atterrissage, 16 gravité, 32 vitesse, 64 taille, 128 mode */
 function step(s,lv,dt,held,press){
   s.ev=0;
   if(s.dead||s.win)return;
@@ -376,6 +378,11 @@ function step(s,lv,dt,held,press){
       var po=c.t[j];
       if(s.px+hb>po.x*T+6&&s.px-hb<(po.x+1)*T-6&&s.py<(po.y+po.hh)*T&&s.py+hsz(s)>po.y*T)ev|=applyPortal(s,po,lv);
     }
+  }
+  if(lv.coins&&lv.coins.length){
+    var cy0=s.py+hsz(s)/2;
+    for(i=0;i<lv.coins.length;i++){q=lv.coins[i];
+      if(!(s.cg&(1<<i))&&Math.abs(s.px-q.x)<hb+22&&Math.abs(cy0-q.y)<hb+22){s.cg|=1<<i;ev|=256;}}
   }
   s.ev=ev;
   if(s.px>=lv.end*T)s.win=1;

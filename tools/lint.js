@@ -8,4 +8,6 @@ var v=/var VERSION='([^']+)'/.exec(h);
 if(!v||v[1]!==pkg.version){console.error('Version incohérente : page='+(v&&v[1])+' package='+pkg.version);process.exit(1);}
 var ch=fs.readFileSync('CHANGELOG.md','utf8');
 if(ch.indexOf('## ['+pkg.version+']')<0){console.error('CHANGELOG.md sans entrée '+pkg.version);process.exit(1);}
+var sw=fs.readFileSync('sw.js','utf8').match(/VERSION='([^']+)'/);
+if(!sw||sw[1]!==pkg.version){console.error('sw.js : version incohérente ('+(sw&&sw[1])+')');process.exit(1);}
 console.log('lint ok (version '+pkg.version+')');

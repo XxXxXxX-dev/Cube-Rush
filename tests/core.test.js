@@ -1,7 +1,7 @@
 var test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 var html=fs.readFileSync(process.env.CR_HTML||path.join(__dirname,'..','index.html'),'utf8');
 var a=html.indexOf('/*CORE-START*/'),b=html.indexOf('/*CORE-END*/');
-function load(){return new Function(html.slice(a,b)+';return {levelToJson:levelToJson,validateLevelJson:validateLevelJson,serObjs:serObjs,snapshotRunner:snapshotRunner,restoreRunner:restoreRunner,createRunner:createRunner,runnerInput:runnerInput,runnerAdvance:runnerAdvance,mkLevel:mkLevel,genLevel:genLevel,startState:startState,step:step,LEVELS:LEVELS,DT:DT,T:T,SPEEDS:SPEEDS};')();}
+function load(){return new Function(html.slice(a,b)+';return {COINS:COINS,DAILY_SEEDS:DAILY_SEEDS,dailyDef:dailyDef,levelToJson:levelToJson,validateLevelJson:validateLevelJson,serObjs:serObjs,snapshotRunner:snapshotRunner,restoreRunner:restoreRunner,createRunner:createRunner,runnerInput:runnerInput,runnerAdvance:runnerAdvance,mkLevel:mkLevel,genLevel:genLevel,startState:startState,step:step,LEVELS:LEVELS,DT:DT,T:T,SPEEDS:SPEEDS};')();}
 var api=load();
 function sim(objs,speed,n,hold,mode,mini){
   var lv=api.mkLevel({objs:objs,speed:speed,end:200,h:8,mode:mode||'cube'});var s=api.startState(lv,0);
@@ -121,4 +121,22 @@ test('on peut toujours sauter sur un bloc 1x1 et rester dessus',function(){
     var r=sim([['T',2,0,'mode',m,1],['B',14,0],['B',15,0],['B',16,0]],10.39,2400);
     assert.ok(r.s.dead,'vivant');
   });
+});
+
+test('une pièce posée sur la trajectoire est ramassée une seule fois',function(){
+  var lv=api.mkLevel({objs:[],speed:10.39,end:200,h:8,mode:'cube',coins:[[600,30]]}),s=api.startState(lv,0),n=0,evs=0;
+  for(var i=0;i<600&&!s.dead;i++){api.step(s,lv,api.DT,false,false);if(s.ev&256)evs++;}
+  assert.equal(s.cg,1);assert.equal(evs,1);
+});
+test('une pièce hors de portée n\'est pas ramassée',function(){
+  var lv=api.mkLevel({objs:[],speed:10.39,end:200,h:8,mode:'cube',coins:[[600,300]]}),s=api.startState(lv,0);
+  for(var i=0;i<600&&!s.dead;i++)api.step(s,lv,api.DT,false,false);
+  assert.equal(s.cg,0);
+});
+test('les niveaux du jeu portent 3 pièces chacun (sauf la démo)',function(){
+  api.LEVELS.forEach(function(d){var c=api.genLevel(d).coins;assert.equal(c.length,d.demo?0:3,d.name);});
+});
+test('défi du jour : graines valides et niveau généré',function(){
+  assert.ok(api.DAILY_SEEDS.length>=30);
+  api.DAILY_SEEDS.slice(0,5).forEach(function(sd){var lv=api.genLevel(api.dailyDef(sd));assert.ok(lv.end>20&&lv.objs.length>0);});
 });

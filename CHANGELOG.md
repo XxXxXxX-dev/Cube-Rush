@@ -2,6 +2,15 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
+## [1.9.0] - non publiée
+### Ajouts
+- Pièces secrètes : 3 par niveau (18 au total), posées sur une trajectoire vérifiée franchissable ; elles ne comptent qu'à la fin du niveau, hors entraînement et noclip.
+- Défi du jour : un niveau généré chaque jour à partir d'une graine vérifiée franchissable.
+- Installation en application et jeu hors ligne (manifeste, service worker, icônes) sur GitHub Pages.
+- Succès : Chasseur, Collectionneur, Chasseur de trésors, Rendez-vous, Régulier.
+- Couleurs à débloquer : Soleil, Spectre, Quotidien.
+- Outils : tools/coins.js, tools/daily-seeds.js.
+
 ## [1.8.0] - non publiée
 ### Ajouts
 - 3 formes au choix pour chacun des 8 modes (Options → Forme), 24 designs en tout.
