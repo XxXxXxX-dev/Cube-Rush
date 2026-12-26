@@ -2,6 +2,10 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 
+## [1.9.1] - non publiée
+### Corrigé
+- Noclip et entraînement : désactiver l'option juste avant la fin ne valide plus le niveau, les pièces ni le record. Une tentative est marquée dès que l'option a été activée et ne redevient valable qu'après un nouveau départ depuis le début.
+
 ## [1.9.0] - non publiée
 ### Ajouts
 - Pièces secrètes : 3 par niveau (18 au total), posées sur une trajectoire vérifiée franchissable ; elles ne comptent qu'à la fin du niveau, hors entraînement et noclip.

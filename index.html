@@ -173,7 +173,7 @@ details.settings summary{cursor:pointer;font-size:.78rem;letter-spacing:.1em;tex
 <p class="hint" id="hint">Saut : <kbd>Espace</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, clic ou toucher. Reste appuyé pour enchaîner les sauts. Ship, Wave et Robot se maintiennent ; Ball, UFO, Spider et Swing Copter se tapent. <kbd>H</kbd> affiche les hitbox, <kbd>N</kbd> active le noclip, <kbd>P</kbd> l'entraînement (<kbd>C</kbd> pose un point de contrôle, <kbd>Z</kbd> le retire ; aucun record n'est alors enregistré), <kbd>Échap</kbd> ouvre le menu.</p>
 
 <script>
-/*CORE-START*/var VERSION='1.9.0';
+/*CORE-START*/var VERSION='1.9.1';
 
 /* Valeurs de référence du genre converties : 1 bloc = 30 unités = 60 px, 60 images/s.
    Saut du cube : 11,18 u/image soit 1341 px/s, gravité 0,958 u/image² soit 6899 px/s², hauteur 2,17 blocs. */
@@ -728,7 +728,7 @@ function validateLevelJson(text){
   var MODEL={cube:'CUB',ship:'SHP',ball:'BAL',ufo:'UFO',wave:'WAV',robot:'ROB',spider:'SPI',swing:'SWG'};
   var SPDC=['#ff9f43','#3fa9ff','#4be08a','#ff7ad9','#ff4d4d'],SPDL=['×0,5','×1','×2','×3','×4'];
 
-  var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,R=null,last=0,alpha=1,showHb=false,noclip=false,practice=false,cps=[],lastAuto=0;
+  var lv=null,s=null,cur=null,mode='menu',testing=false,attempts=1,best=0,R=null,last=0,alpha=1,showHb=false,noclip=false,practice=false,tainted=false,cps=[],lastAuto=0;
   var pPx=0,pPy=0,parts=[],rings=[],trail=[],wtrail=[],deadT=0,shake=0,pulse=0,sq=1,rot=0,lastBeat=-1,sound=true,ac=null,trailT=0,ceilA=0.3,runT=0;
   var my=[],delConfirm=-1;
   var E={data:null,map:{},tool:'B',cam:0,hover:null,inv:false,tall:true,lv:null,dirty:true,drag:null,lastCell:'',undo:[],redo:[],idx:-1,sel:{},sb:null,clip:[],tab:'deco',cell:55,clearArm:false};
@@ -840,14 +840,14 @@ function validateLevelJson(text){
   prBtn.addEventListener('pointerdown',function(e){e.stopPropagation();});
   prBtn.addEventListener('click',function(e){e.stopPropagation();togglePractice();});
   function togglePractice(){
-    practice=!practice;if(practice){STATS.practiceUsed=true;saveStats();checkAch();}prBtn.setAttribute('aria-pressed',practice?'true':'false');cps=[];lastAuto=0;
+    practice=!practice;if(practice){tainted=true;STATS.practiceUsed=true;saveStats();checkAch();}prBtn.setAttribute('aria-pressed',practice?'true':'false');cps=[];lastAuto=0;
     if(mode==='play'&&lv){attempts=1;respawn();hud();}
   }
   function addCheckpoint(){
     if(!practice||mode!=='play'||!R||s.dead||s.win)return;
     var sn=snapshotRunner(R);sn.beat=lastBeat;cps.push(sn);if(cps.length>40)cps.shift();
   }
-  function toggleNc(){noclip=!noclip;ncBtn.setAttribute('aria-pressed',noclip?'true':'false');if(lv)lv.noclip=noclip;}
+  function toggleNc(){noclip=!noclip;if(noclip)tainted=true;ncBtn.setAttribute('aria-pressed',noclip?'true':'false');if(lv)lv.noclip=noclip;}
 
   /* ---------- Canvas ---------- */
   var scale=1;
@@ -865,6 +865,7 @@ function validateLevelJson(text){
     elPct.textContent=p+' %';elFill.style.width=p+'%';elAtt.textContent=attempts;elBest.textContent=testing?'—':best+' %';
   }
   function respawn(){
+    tainted=noclip||practice;
     s=startState(lv,testing?(E.data&&E.data.start|0):0);
     pPx=s.px;pPy=s.py;rot=0;sq=1;parts=[];rings=[];trail=[];wtrail=[];shake=0;deadT=0;lastBeat=Math.floor(s.px/(T*2.2))-1;R=createRunner(lv,s);
     lastAuto=0;
@@ -1092,12 +1093,12 @@ function validateLevelJson(text){
   }
   function onDeath(){
     deadT=0.7;shake=OPT.reduceFx?0:0.3;STATS.deaths++;saveStats();checkAch();
-    var p=pctNow();if(!testing&&!noclip&&!practice&&p>best){best=Math.min(99,p);if(cur.bid)saveBest(cur.bid,best);}
+    var p=pctNow();if(!testing&&!tainted&&p>best){best=Math.min(99,p);if(cur.bid)saveBest(cur.bid,best);}
     burst(s.px,s.py+hsz(s)/2,36,520,150,11);sfxDie();
   }
   function onWin(){
-    if(!testing&&!noclip&&!practice&&cur.bid){best=100;saveBest(cur.bid,100);}
-    if(!testing&&!noclip&&!practice&&cur.bid){STATS.wins++;STATS.done[cur.bid]=1;STATS.coins[cur.bid]=(STATS.coins[cur.bid]|0)|(s.cg|0);if(cur.srcKind==='d'&&!STATS.dailyDone[cur.bid]){STATS.dailyDone[cur.bid]=1;STATS.daily++;}saveStats();checkAch();}
+    if(!testing&&!tainted&&cur.bid){best=100;saveBest(cur.bid,100);}
+    if(!testing&&!tainted&&cur.bid){STATS.wins++;STATS.done[cur.bid]=1;STATS.coins[cur.bid]=(STATS.coins[cur.bid]|0)|(s.cg|0);if(cur.srcKind==='d'&&!STATS.dailyDone[cur.bid]){STATS.dailyDone[cur.bid]=1;STATS.daily++;}saveStats();checkAch();}
     sfxWin();burst(s.px,s.py+hsz(s)/2,40,520,200,10);showWin();
   }
 
